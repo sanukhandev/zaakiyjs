@@ -32,12 +32,33 @@ test("allow only exact reviewed CI correction paths",()=>{
   for(const path of ["packages/core/src/index.ts","packages/core/package.json","pnpm-lock.yaml","package.json",".release/manifest.json",workflow("quality"),"scripts/release/verify-packages.mjs","scripts/release/npm-stage.mjs"])assert.throws(()=>validateCorrection([path],"ci: repair"),/Non-release-control/);
   assert.throws(()=>validateCorrection([workflow("npm-publish")],"fix: repair"),/Only explicitly classified/);
 });
-function fixture({corrected=true, changedPath=workflow("npm-publish"), title="ci(release): repair", badTree=false, failedPolicy=false, badPush=false, moved=false, wrongSource=false}={}){
+const hardeningBefore = "name: Release Hardening\npermissions:\n  contents: read\njobs:\n  security-accessibility:\n    name: release / csp-axe-heap\n    # Stable native browser image during Ubuntu 26.04 latest migration.\n    runs-on: ubuntu-24.04\n    timeout-minutes: 55\n    steps:\n      - run: bash scripts/ci/install-playwright-browsers.sh\n      - run: python3 tests/release/browser_audit.py --base-url http://127.0.0.1:4189\n";
+const hardeningAfter = "name: Release Hardening\npermissions:\n  contents: read\njobs:\n  security-accessibility:\n    name: release / csp-axe-heap\n    # Stable native browser image during Ubuntu 26.04 latest migration.\n    runs-on: ubuntu-24.04\n    # Use the verified Playwright image with native WebKit libraries preinstalled.\n    container:\n      image: mcr.microsoft.com/playwright/python:v1.64.1-noble@sha256:330d401ae23c905896a0c26c66c36fc971b621519e7b11b435a8328d7bf6e031\n    timeout-minutes: 55\n    steps:\n      - run: bash scripts/ci/install-playwright-browsers.sh\n      - run: python3 tests/release/browser_audit.py --base-url http://127.0.0.1:4189\n";
+test("allows only the exact digest-pinned Release Hardening container migration",()=>{
+  const path=workflow("release-hardening");
+  validateCorrection([path],"ci(release): migrate browser environment",{before:hardeningBefore,after:hardeningAfter});
+  assert.throws(()=>validateCorrection([path],"ci: migrate"),/exact pinned browser container migration/);
+  for(const after of [
+    hardeningBefore,
+    hardeningAfter.replace("@sha256:330d401ae23c905896a0c26c66c36fc971b621519e7b11b435a8328d7bf6e031",""),
+    hardeningAfter.replace("contents: read","contents: write"),
+    hardeningAfter.replace("timeout-minutes: 55","timeout-minutes: 1"),
+    hardeningAfter.replace("python3 tests/release/browser_audit.py","echo skipped"),
+    hardeningAfter.replace("    steps:","    if: false\n    steps:"),
+    hardeningAfter.replace("      - run: bash scripts/ci/install-playwright-browsers.sh\n",""),
+    ""
+  ]) assert.throws(()=>validateCorrection([path],"ci: migrate",{before:hardeningBefore,after}),/exact pinned browser container migration/);
+});
+function fixture({corrected=true, changedPath=workflow("npm-publish"), title="ci(release): repair", badTree=false, failedPolicy=false, badPush=false, moved=false, wrongSource=false, hardeningAfterOverride=hardeningAfter}={}){
   const head=corrected?current:release;
   const trees={[release]:"original-tree",[prHead]:"original-tree",[current]:"correction-tree",[correctionHead]:badTree?"wrong-tree":"correction-tree"};
   const git=args=>{
     if(args[0]==="rev-list")return (corrected?[release,current]:[release]).join("\n")+"\n";
     if(args[0]==="diff")return changedPath+"\0";
+    if(args[0]==="show"){
+      assert.ok(args[1].endsWith(":"+workflow("release-hardening")));
+      return args[1].startsWith(current+":")?hardeningAfterOverride:hardeningBefore;
+    }
     if(args[1]==="HEAD")return head+"\n";
     if(args[1]===release+"^1")return (wrongSource?current:source)+"\n";
     if(args[1].endsWith("^{tree}"))return trees[args[1].slice(0,-7)]+"\n";
@@ -65,4 +86,13 @@ test("certifies original release and exact main after metadata-only CI correctio
 });
 test("rejects altered inputs, unreviewed trees, failed policy, failing CI and moved main",()=>{
   for(const opts of [{changedPath:"packages/core/package.json"},{title:"fix: runtime"},{badTree:true},{failedPolicy:true},{badPush:true},{moved:true},{wrongSource:true}])assert.throws(()=>certifyRelease(fixture(opts)));
+});
+
+test("certifies the exact infrastructure migration and rejects modified gates in correction history",()=>{
+  const changedPath=workflow("release-hardening");
+  const result=certifyRelease(fixture({changedPath}));
+  assert.equal(result.certificationCommit,current);
+  assert.equal(result.corrections.length,1);
+  assert.throws(()=>certifyRelease(fixture({changedPath,hardeningAfterOverride:hardeningAfter.replace("python3 tests/release/browser_audit.py","echo skipped")})),/exact pinned browser container migration/);
+  assert.throws(()=>certifyRelease(fixture({changedPath,badPush:true})),/not passed/);
 });

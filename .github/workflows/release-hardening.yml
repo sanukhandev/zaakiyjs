@@ -62,6 +62,9 @@ jobs:
     name: release / csp-axe-heap
     # Stable native browser image during Ubuntu 26.04 latest migration.
     runs-on: ubuntu-24.04
+    # Use the verified Playwright image with native WebKit libraries preinstalled.
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.64.1-noble@sha256:330d401ae23c905896a0c26c66c36fc971b621519e7b11b435a8328d7bf6e031
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
