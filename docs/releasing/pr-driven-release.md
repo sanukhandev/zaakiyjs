@@ -59,7 +59,7 @@ This proposal uses the existing locked node-semver library (7.8.6) for SemVer op
 ```sh
 pnpm install --frozen-lockfile
 node --test scripts/release/version-policy.test.mjs scripts/release/npm-stage.test.mjs scripts/release/release-ci.test.mjs
-pnpm ci
+pnpm run ci
 ```
 
 PR tests exercise custom title classification, independent bump precedence, 0.x incompatibility, prerelease progression, stable promotion, dependency cycles/ranges and artifact digest, tag and duplicate validation. Existing release-hardening tests remain mandatory. Publication stays disabled; no live registry mutation is a unit test.

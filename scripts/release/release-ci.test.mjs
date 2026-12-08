@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { validatePushRuns, validateCorrection, certifyRelease } from "./release-ci.mjs";
 
 const source="a".repeat(40), release="b".repeat(40), current="c".repeat(40), prHead="d".repeat(40), correctionHead="e".repeat(40);
@@ -95,4 +96,12 @@ test("certifies the exact infrastructure migration and rejects modified gates in
   assert.equal(result.corrections.length,1);
   assert.throws(()=>certifyRelease(fixture({changedPath,hardeningAfterOverride:hardeningAfter.replace("python3 tests/release/browser_audit.py","echo skipped")})),/exact pinned browser container migration/);
   assert.throws(()=>certifyRelease(fixture({changedPath,badPush:true})),/not passed/);
+});
+
+test("npm certification invokes the root ci script explicitly, not pnpm built-in ci",()=>{
+  const manifest=JSON.parse(readFileSync(new URL("../../package.json",import.meta.url),"utf8"));
+  const workflow=readFileSync(new URL("../../.github/workflows/npm-publish.yml",import.meta.url),"utf8");
+  assert.equal(manifest.scripts.ci,"pnpm lint && pnpm typecheck && pnpm test");
+  assert.match(workflow,/^      - run: pnpm run ci\s*$/m);
+  assert.doesNotMatch(workflow,/^\s*- run: pnpm ci\s*$/m);
 });
