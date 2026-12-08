@@ -9,6 +9,10 @@ const legacy = workflow("h4-hydration-locks");
 const required = ["quality", "release-hardening", "production-benchmark", "m1-browser-matrix", "cli-generated-app-acceptance"].map(workflow);
 // Only these exact release-control files may change after the original version PR.
 // Never allow package sources/manifests, locks, build scripts, benchmark definitions, or CI test gates.
+// The Release Hardening workflow has a separate, exact-content migration rule below.
+const hardeningPath = workflow("release-hardening");
+const hardeningHost = "  security-accessibility:\n    name: release / csp-axe-heap\n    # Stable native browser image during Ubuntu 26.04 latest migration.\n    runs-on: ubuntu-24.04\n    timeout-minutes: 55\n";
+const hardeningContainer = hardeningHost.replace("    timeout-minutes: 55\n", "    # Use the verified Playwright image with native WebKit libraries preinstalled.\n    container:\n      image: mcr.microsoft.com/playwright/python:v1.64.1-noble@sha256:330d401ae23c905896a0c26c66c36fc971b621519e7b11b435a8328d7bf6e031\n    timeout-minutes: 55\n");
 const correctionPaths = new Set([
   workflow("npm-publish"), workflow("npm-verify"), workflow("release-version-policy"), legacy,
   "scripts/release/release-ci.mjs", "scripts/release/release-ci.test.mjs",
@@ -44,9 +48,25 @@ export function validatePushRuns(pages, sha) {
     "Post-merge CI incomplete for " + sha + "; missing: " + (missing.join(", ") || "none") + "; not passed: " + (failed.join(", ") || "none"));
   return {sha, passed: active.map(run => ({path: run.path, id: run.id})), ignored: ignored.map(run => ({path: run.path, id: run.id, reason: "Retired branch-only comparator lock generator; not a main certification gate"}))};
 }
-export function validateCorrection(paths, title) {
+export function validateCorrection(paths, title, hardeningChange) {
   assert(/^ci(?:\([a-z0-9-]+\))?:\s+\S/.test(title), "Only explicitly classified ci: correction PRs may follow a release");
-  assert(paths.length > 0 && paths.every(path => correctionPaths.has(path)), "Non-release-control change after version PR: " + paths.filter(path => !correctionPaths.has(path)).join(", "));
+  const forbidden = paths.filter(path => !correctionPaths.has(path) && path !== hardeningPath);
+  assert(paths.length > 0 && !forbidden.length, "Non-release-control change after version PR: " + forbidden.join(", "));
+  if (paths.includes(hardeningPath)) {
+    const {before, after} = hardeningChange ?? {};
+    assert(typeof before === "string" && typeof after === "string" &&
+      before.includes(hardeningHost) && before.indexOf(hardeningHost) === before.lastIndexOf(hardeningHost) &&
+      after === before.replace(hardeningHost, hardeningContainer),
+      "Release Hardening correction must be the exact pinned browser container migration; all test gates must remain unchanged");
+  }
+}
+function validateCorrectionDiff(git, base, head, title) {
+  const paths = git(["diff", "--name-only", "--no-renames", "-z", base, head]).split("\0").filter(Boolean);
+  const hardeningChange = paths.includes(hardeningPath) ? {
+    before: git(["show", base + ":" + hardeningPath]),
+    after: git(["show", head + ":" + hardeningPath])
+  } : undefined;
+  validateCorrection(paths, title, hardeningChange);
 }
 export function certifyRelease({current, plan, git, api}) {
   const source = plan.sourceSha;
@@ -64,7 +84,7 @@ export function certifyRelease({current, plan, git, api}) {
     const pr = matches[0];
     assert(shaPattern.test(pr.head.sha), "Invalid reviewed PR head");
     if (release) assert(pr.title.startsWith("release:"), "Original version commit is not a generated release PR");
-    else validateCorrection(git(["diff", "--name-only", "--no-renames", "-z", commit + "^1", commit]).split("\0").filter(Boolean), pr.title);
+    else validateCorrectionDiff(git, commit + "^1", commit, pr.title);
     assert(api("/git/commits/" + pr.head.sha).tree.sha === rev(["rev-parse", commit + "^{tree}"]), "Merged tree differs from reviewed PR: " + commit);
     const runs = latest(exactRuns(api("/actions/runs?head_sha=" + pr.head.sha + "&event=pull_request&per_page=100", true), pr.head.sha, "pull_request"));
     const policy = runs.find(run => run.path === workflow("release-version-policy"));
@@ -74,7 +94,7 @@ export function certifyRelease({current, plan, git, api}) {
   const versionPR = verifyPR(original, true);
   const corrections = commits.slice(1).map(commit => verifyPR(commit, false));
   // Explicitly recheck the net diff too; an approved correction cannot mutate the manifest.
-  if (corrections.length) validateCorrection(git(["diff", "--name-only", "--no-renames", "-z", original, current]).split("\0").filter(Boolean), "ci: verify net release-control diff");
+  if (corrections.length) validateCorrectionDiff(git, original, current, "ci: verify net release-control diff");
   const push = [...new Set([original, current])].map(sha => validatePushRuns(api("/actions/runs?head_sha=" + sha + "&event=push&per_page=100", true), sha));
   return {releaseCommit: original, certificationCommit: current, versionPR, corrections, push};
 }
