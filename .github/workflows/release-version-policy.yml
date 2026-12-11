@@ -46,3 +46,20 @@ jobs:
           name: pr-release-preview
           path: .generated/pr-release-preview.json
           if-no-files-found: error
+  staging-platform:
+    name: release / staging transport (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - name: Test native npm transport and offline release fixtures
+        run: node --test scripts/release/npm-stage.test.mjs

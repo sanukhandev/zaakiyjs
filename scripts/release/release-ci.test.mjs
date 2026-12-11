@@ -51,12 +51,29 @@ test("allows only the exact digest-pinned Release Hardening container migration"
     ""
   ]) assert.throws(()=>validateCorrection([path],"ci: migrate",{before:hardeningBefore,after}),/exact pinned browser container migration/);
 });
-function fixture({corrected=true, changedPath=workflow("npm-publish"), title="ci(release): repair", badTree=false, failedPolicy=false, badPush=false, moved=false, wrongSource=false, hardeningAfterOverride=hardeningAfter}={}){
+const stagePath="scripts/release/npm-stage.mjs", stageTestPath="scripts/release/npm-stage.test.mjs";
+const stagingChange={
+  [stagePath]:{before:"a653ae0bd364ca40551d0b8983557b7f28c5c98c",after:"4d424dc8231e8246a9e8e8deac9b87c2623e9721"},
+  [stageTestPath]:{before:"a651a5144cad0a0d1b63523e88e7207022e7dadc",after:"831fe9e564308bd9a2001c18ad616f84e95aea2e"}
+};
+test("accept only the exact staging transport and regression-test blob pair",()=>{
+  const paths=[stagePath,stageTestPath];
+  validateCorrection(paths,"ci(release): portable npm",undefined,stagingChange);
+  assert.throws(()=>validateCorrection(paths,"ci: repair"),/exact reviewed script/);
+  assert.throws(()=>validateCorrection([stagePath],"ci: repair",undefined,stagingChange),/exact reviewed script/);
+  assert.throws(()=>validateCorrection(paths,"ci: repair",undefined,{...stagingChange,[stagePath]:{...stagingChange[stagePath],after:"f".repeat(40)}}),/exact reviewed script/);
+  assert.throws(()=>validateCorrection([...paths,"scripts/release/verify-packages.mjs"],"ci: repair",undefined,stagingChange),/Non-release-control/);
+});
+function fixture({corrected=true, changedPath=workflow("npm-publish"), changedPaths=[changedPath], title="ci(release): repair", badTree=false, failedPolicy=false, badPush=false, moved=false, wrongSource=false, hardeningAfterOverride=hardeningAfter, stagingOverride=stagingChange}={}){
   const head=corrected?current:release;
   const trees={[release]:"original-tree",[prHead]:"original-tree",[current]:"correction-tree",[correctionHead]:badTree?"wrong-tree":"correction-tree"};
   const git=args=>{
     if(args[0]==="rev-list")return (corrected?[release,current]:[release]).join("\n")+"\n";
-    if(args[0]==="diff")return changedPath+"\0";
+    if(args[0]==="diff")return changedPaths.join("\0")+"\0";
+    if(args[0]==="rev-parse" && args[1].includes(":")){
+      const [commit,path]=args[1].split(":");
+      return stagingOverride[path][commit===current?"after":"before"]+"\n";
+    }
     if(args[0]==="show"){
       assert.ok(args[1].endsWith(":"+workflow("release-hardening")));
       return args[1].startsWith(current+":")?hardeningAfterOverride:hardeningBefore;
@@ -105,4 +122,12 @@ test("npm certification invokes the root ci script explicitly, not pnpm built-in
   assert.equal(manifest.scripts.ci,"pnpm lint && pnpm typecheck && pnpm test");
   assert.match(workflow,/^ {6}- run: pnpm run ci\s*$/m);
   assert.doesNotMatch(workflow,/^\s*- run: pnpm ci\s*$/m);
+});
+
+test("certification rechecks exact staging migration blobs in the correction and net diff",()=>{
+  const changedPaths=[stagePath,stageTestPath];
+  assert.equal(certifyRelease(fixture({changedPaths})).certificationCommit,current);
+  assert.throws(()=>certifyRelease(fixture({changedPaths,stagingOverride:{...stagingChange,[stageTestPath]:{...stagingChange[stageTestPath],after:"f".repeat(40)}}})),/exact reviewed script/);
+  assert.throws(()=>certifyRelease(fixture({changedPaths,badPush:true})),/not passed/);
+  assert.throws(()=>certifyRelease(fixture({changedPaths,failedPolicy:true})),/Release Version Policy/);
 });
