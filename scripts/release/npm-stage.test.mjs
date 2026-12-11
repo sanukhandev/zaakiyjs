@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { validateArtifacts } from "./npm-stage.mjs";
+import { validateArtifacts, resolveNpmCli, runNpm, registryIntegrity, stagePackage } from "./npm-stage.mjs";
 const sha="a".repeat(40), name="@zaakiyjs/signals";
 function fixture(fn){
   const dir=mkdtempSync(join(tmpdir(),"zaakiy-stage-test-"));
@@ -37,3 +37,64 @@ test("duplicate package, incorrect dist tag, and archive traversal rejected",()=
   plan.releases[0].tag="beta";report.archives[name].filename="../unsafe.tgz";
   assert.throws(()=>validateArtifacts(plan,report,dir,sha),/safe archive/);
 }));
+
+test("real installed npm CLI runs through Node without a shell on this platform",()=>{
+  const cli=resolveNpmCli();
+  const r=runNpm(["--version"],{cli});
+  assert.equal(r.status,0);
+  assert.match(r.stdout.trim(),/^\d+\.\d+\.\d+(?:[-+].*)?$/);
+});
+test("resolve standard npm installation and preserve literal argv in paths with spaces and metacharacters",()=>{
+  const root=mkdtempSync(join(tmpdir(),"zaakiy npm & fixture-"));
+  try{
+    const bin=join(root,"node_modules","npm","bin");
+    mkdirSync(bin,{recursive:true});
+    const cli=join(bin,"npm-cli.js");
+    writeFileSync(cli,"console.log(JSON.stringify(process.argv.slice(2)));");
+    if(process.platform==="win32")writeFileSync(join(root,"npm.cmd"),"@exit /b 99");
+    else symlinkSync(cli,join(root,"npm"));
+    const found=resolveNpmCli(root);
+    const args=["stage","publish",join(root,"a & b.tgz"),"--tag","beta"];
+    const r=runNpm(args,{cli:found});
+    assert.equal(r.status,0);
+    assert.deepEqual(JSON.parse(r.stdout),args);
+    assert.throws(()=>resolveNpmCli(join(root,"missing")),/npm CLI not found/);
+    if(process.platform==="win32"){
+      const global=join(root,"global prefix"), globalBin=join(global,"node_modules","npm","bin");
+      mkdirSync(globalBin,{recursive:true});
+      writeFileSync(join(globalBin,"npm-cli.js"),"console.log('global npm');");
+      writeFileSync(join(bin,"npm-prefix.js"),"console.log("+JSON.stringify(global)+");");
+      assert.equal(runNpm([],{cli:resolveNpmCli(root)}).stdout.trim(),"global npm");
+    }
+  }finally{rmSync(root,{recursive:true,force:true});}
+});
+test("subprocess launch failure, signals and missing status fail closed without reading undefined outputs",()=>{
+  for(const result of [{error:Error("ENOENT"),status:null},{status:null,signal:"SIGTERM"},{status:undefined}]){
+    assert.throws(()=>runNpm(["--version"],{cli:"unused",spawn:()=>result}),/failed to launch or was interrupted/);
+    assert.throws(()=>registryIntegrity({name,version:"0.1.0-beta.0"},()=>result),/subprocess failed/);
+  }
+});
+test("registry preflight recognizes only genuine E404 and rejects ambiguous failures",()=>{
+  const p={name,version:"0.1.0-beta.0"};
+  const integrity="sha512-fixture";
+  assert.equal(registryIntegrity(p,()=>({status:0,stdout:JSON.stringify(integrity)})),integrity);
+  assert.equal(registryIntegrity(p,()=>({status:1,stdout:JSON.stringify({error:{code:"E404"}}),stderr:"npm error code E404\n"})),null);
+  assert.equal(registryIntegrity(p,()=>({status:1,stderr:"npm ERR! code E404\n"})),null);
+  for(const r of [
+    {status:1},{status:1,stderr:"npm error code ENOTFOUND\n"},
+    {status:1,stderr:"npm error code E401\n"},
+    {status:1,stdout:"broken E404",stderr:"npm error code E404"},
+    {status:1,stdout:JSON.stringify({error:{code:"E404"}}),stderr:"npm error code E403"},
+    {status:1,stdout:JSON.stringify({error:{code:"E401",summary:"mentions E404"}})},
+    {status:1,stderr:"message mentions E404"},
+    {status:0,stdout:""},{status:0,stdout:"null"},{status:0,stdout:"{}"},{status:0,stdout:'""'}
+  ])assert.throws(()=>registryIntegrity(p,()=>r));
+});
+test("staging forwards exact archive and tag, rejects uncertain outcome and never retries",()=>{
+  const p={name,path:join(tmpdir(),"exact archive.tgz"),tag:"beta"};
+  const calls=[];
+  const fake=(args,options)=>{calls.push({args,options});return {status:1};};
+  assert.throws(()=>stagePackage(p,fake),/reconcile before retrying/);
+  assert.deepEqual(calls,[{args:["stage","publish",p.path,"--access","public","--tag","beta","--registry=https://registry.npmjs.org/"],options:{stdio:"inherit"}}]);
+  assert.doesNotThrow(()=>stagePackage(p,()=>({status:0})));
+});

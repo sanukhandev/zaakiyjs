@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { basename, delimiter, isAbsolute, join } from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -40,15 +40,73 @@ export function validateArtifacts(plan,report,dir,expectedSha){
   }
   return result;
 }
-const npm=(args)=>execFileSync("npm",args,{encoding:"utf8",stdio:["ignore","pipe","pipe"]});
-function registryIntegrity(p){
-  const r=spawnSync("npm",["view",p.name+"@"+p.version,"dist.integrity","--json","--registry=https://registry.npmjs.org/"],{encoding:"utf8"});
-  if(r.status===0){
-    assert(r.stdout.trim(),"Registry returned no integrity for "+p.name);
-    return JSON.parse(r.stdout);
+// Resolve the installed npm JavaScript entrypoint, not a shell wrapper. The
+// Windows npm.cmd launcher is not a native executable. Only absolute PATH
+// entries and the standard npm installation layout are supported.
+export function resolveNpmCli(searchPath=process.env.PATH ?? ""){
+  const windows=process.platform==="win32";
+  const file=windows?"npm.cmd":"npm";
+  const regularFile=path=>existsSync(path) && statSync(path).isFile();
+  const cliAt=dir=>join(dir,"node_modules","npm","bin","npm-cli.js");
+  for(const raw of searchPath.split(delimiter)){
+    const dir=raw.replace(/^"(.*)"$/,"$1");
+    if(!isAbsolute(dir))continue;
+    const launcher=join(dir,file);
+    if(!regularFile(launcher))continue;
+    if(!windows){
+      const cli=realpathSync(launcher);
+      assert(basename(cli)==="npm-cli.js","Unsupported npm launcher; install npm using the official Node distribution");
+      return cli;
+    }
+    const bundled=cliAt(dir);
+    assert(regularFile(bundled),"Unsupported npm.cmd layout; install npm using the official Node distribution");
+    // Official Windows npm launchers may delegate to the global npm prefix
+    // after an npm install -g npm. Match that resolution without cmd.exe.
+    const prefixHelper=join(dir,"node_modules","npm","bin","npm-prefix.js");
+    if(regularFile(prefixHelper)){
+      const prefix=execFileSync(process.execPath,[prefixHelper],{encoding:"utf8",stdio:["ignore","pipe","pipe"],timeout:15000}).trim();
+      assert(isAbsolute(prefix) && !/[\r\n]/.test(prefix),"Invalid npm global prefix");
+      const globalCli=cliAt(prefix);
+      if(regularFile(globalCli))return realpathSync(globalCli);
+    }
+    return realpathSync(bundled);
   }
-  if(r.stderr.includes("E404") || r.stdout.includes('"code": "E404"'))return null;
-  throw new Error("Registry lookup failed for "+p.name+"; stop and review");
+  throw Error("npm CLI not found on absolute PATH entries; stop and review");
+}
+export function runNpm(args,{cli=resolveNpmCli(),stdio=["ignore","pipe","pipe"],spawn=spawnSync}={}){
+  const result=spawn(process.execPath,[cli,...args],{encoding:"utf8",stdio,shell:false});
+  assert(!result.error && !result.signal && Number.isInteger(result.status),
+    "npm subprocess failed to launch or was interrupted; stop and review");
+  return result;
+}
+function successfulNpm(args,run){
+  const r=run(args);
+  assert(r.status===0,"npm command failed; stop and review");
+  return r.stdout ?? "";
+}
+export function registryIntegrity(p,run=runNpm){
+  const r=run(["view",p.name+"@"+p.version,"dist.integrity","--json","--registry=https://registry.npmjs.org/"]);
+  assert(!r.error && !r.signal && Number.isInteger(r.status),"Registry subprocess failed; stop and review");
+  const stdout=(r.stdout ?? "").trim(), stderr=r.stderr ?? "";
+  if(r.status===0){
+    assert(stdout,"Registry returned no integrity for "+p.name);
+    const integrity=JSON.parse(stdout);
+    assert(typeof integrity==="string" && integrity.trim(),"Invalid registry integrity for "+p.name);
+    return integrity;
+  }
+  // Only a structured npm E404 or an exact npm error-code line establishes
+  // absence. Do not reinterpret ENOENT, DNS, auth, timeout or malformed JSON.
+  if(stdout){
+    let response;
+    try{response=JSON.parse(stdout);}catch{throw Error("Malformed registry error for "+p.name+"; stop and review");}
+    if(response?.error?.code==="E404" && !/^npm (?:error|ERR!) code (?!E404\s*$)\S+/mi.test(stderr))return null;
+  }else if(/^npm (?:error|ERR!) code E404\s*$/mi.test(stderr) &&
+    !/^npm (?:error|ERR!) code (?!E404\s*$)\S+/mi.test(stderr))return null;
+  throw Error("Registry lookup failed for "+p.name+"; stop and review");
+}
+export function stagePackage(p,run=runNpm){
+  const r=run(["stage","publish",p.path,"--access","public","--tag",p.tag,"--registry=https://registry.npmjs.org/"],{stdio:"inherit"});
+  assert(!r.error && !r.signal && r.status===0,"Staging failed or outcome uncertain for "+p.name+"; reconcile before retrying");
 }
 function main(){
   const mode=process.argv[2], dir=process.argv[3], expected=process.env.RELEASE_SHA;
@@ -57,29 +115,32 @@ function main(){
   const plan=JSON.parse(readFileSync(".release/manifest.json","utf8"));
   const report=JSON.parse(readFileSync(join(dir,"packed-consumer-report.json"),"utf8"));
   const selected=validateArtifacts(plan,report,join(dir,"archives"),expected);
+  if(mode==="stage")assert(process.env.NPM_STAGE_AUTHORIZED==="true","Staging not authorized");
+  const cli=mode==="dry-run"?undefined:resolveNpmCli();
+  const run=(args,options={})=>runNpm(args,{...options,cli});
   if(mode==="stage"){
-    assert(process.env.NPM_STAGE_AUTHORIZED==="true","Staging not authorized");
+    assert(successfulNpm(["--version"],run).trim()==="11.21.3","Staging requires npm 11.21.3");
     // Entire plan preflight before any registry mutation. No automatic retries.
     const required=new Map();
     for(const p of selected){
-      assert(!registryIntegrity(p),"Version already published; reconcile before staging: "+p.name);
+      assert(!registryIntegrity(p,run),"Version already published; reconcile before staging: "+p.name);
       for(const dep of p.internalDependencies)required.set(dep.name+"@"+dep.version,dep);
     }
-    for(const dep of required.values())assert(registryIntegrity(dep),"Required internal version not on registry: "+dep.name+"@"+dep.version);
+    for(const dep of required.values())assert(registryIntegrity(dep,run),"Required internal version not on registry: "+dep.name+"@"+dep.version);
   }
   for(const p of selected){
     if(mode==="dry-run"){console.log("READY "+p.name+"@"+p.version+" tag="+p.tag);continue;}
-    const integrity=registryIntegrity(p);
+    const integrity=registryIntegrity(p,run);
     if(mode==="verify"){
       assert(integrity===p.integrity,"Published integrity mismatch or missing "+p.name);
-      const tags=JSON.parse(npm(["view",p.name,"dist-tags","--json","--registry=https://registry.npmjs.org/"]));
+      const tags=JSON.parse(successfulNpm(["view",p.name,"dist-tags","--json","--registry=https://registry.npmjs.org/"],run));
       assert(tags[p.tag]===p.version,"Registry tag mismatch for "+p.name);
       console.log("VERIFIED "+p.name+"@"+p.version);
       continue;
     }
     // Never retry an uncertain staged operation or overwrite an existing version.
     assert(!integrity,"Version already published; use verify or reconcile manually: "+p.name);
-    execFileSync("npm",["stage","publish",p.path,"--access","public","--tag",p.tag,"--registry=https://registry.npmjs.org/"],{stdio:"inherit"});
+    stagePackage(p,run);
     console.log("STAGED "+p.name+"@"+p.version+"; maintainer approval required");
   }
 }

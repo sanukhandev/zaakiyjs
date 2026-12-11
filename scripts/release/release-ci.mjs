@@ -13,6 +13,13 @@ const required = ["quality", "release-hardening", "production-benchmark", "m1-br
 const hardeningPath = workflow("release-hardening");
 const hardeningHost = "  security-accessibility:\n    name: release / csp-axe-heap\n    # Stable native browser image during Ubuntu 26.04 latest migration.\n    runs-on: ubuntu-24.04\n    timeout-minutes: 55\n";
 const hardeningContainer = hardeningHost.replace("    timeout-minutes: 55\n", "    # Use the verified Playwright image with native WebKit libraries preinstalled.\n    container:\n      image: mcr.microsoft.com/playwright/python:v1.64.1-noble@sha256:330d401ae23c905896a0c26c66c36fc971b621519e7b11b435a8328d7bf6e031\n    timeout-minutes: 55\n");
+// Narrow, one-time staging transport migration. Do not allow arbitrary edits
+// to the credentialed staging script or its tests. Git blob identities must
+// match both sides of this exact reviewed correction, including the net diff.
+const stagingMigration = new Map([
+  ["scripts/release/npm-stage.mjs", ["a653ae0bd364ca40551d0b8983557b7f28c5c98c", "4d424dc8231e8246a9e8e8deac9b87c2623e9721"]],
+  ["scripts/release/npm-stage.test.mjs", ["a651a5144cad0a0d1b63523e88e7207022e7dadc", "831fe9e564308bd9a2001c18ad616f84e95aea2e"]]
+]);
 const correctionPaths = new Set([
   workflow("npm-publish"), workflow("npm-verify"), workflow("release-version-policy"), legacy,
   "scripts/release/release-ci.mjs", "scripts/release/release-ci.test.mjs",
@@ -48,10 +55,15 @@ export function validatePushRuns(pages, sha) {
     "Post-merge CI incomplete for " + sha + "; missing: " + (missing.join(", ") || "none") + "; not passed: " + (failed.join(", ") || "none"));
   return {sha, passed: active.map(run => ({path: run.path, id: run.id})), ignored: ignored.map(run => ({path: run.path, id: run.id, reason: "Retired branch-only comparator lock generator; not a main certification gate"}))};
 }
-export function validateCorrection(paths, title, hardeningChange) {
+export function validateCorrection(paths, title, hardeningChange, stagingChange) {
   assert(/^ci(?:\([a-z0-9-]+\))?:\s+\S/.test(title), "Only explicitly classified ci: correction PRs may follow a release");
-  const forbidden = paths.filter(path => !correctionPaths.has(path) && path !== hardeningPath);
+  const forbidden = paths.filter(path => !correctionPaths.has(path) && path !== hardeningPath && !stagingMigration.has(path));
   assert(paths.length > 0 && !forbidden.length, "Non-release-control change after version PR: " + forbidden.join(", "));
+  if (paths.some(path => stagingMigration.has(path))) {
+    assert([...stagingMigration].every(([path, [before, after]]) => paths.includes(path) &&
+      stagingChange?.[path]?.before === before && stagingChange?.[path]?.after === after),
+      "Non-release-control change: staging transport migration must match the exact reviewed script and regression-test blobs");
+  }
   if (paths.includes(hardeningPath)) {
     const {before, after} = hardeningChange ?? {};
     assert(typeof before === "string" && typeof after === "string" &&
@@ -66,7 +78,13 @@ function validateCorrectionDiff(git, base, head, title) {
     before: git(["show", base + ":" + hardeningPath]),
     after: git(["show", head + ":" + hardeningPath])
   } : undefined;
-  validateCorrection(paths, title, hardeningChange);
+  const stagingChange = paths.some(path => stagingMigration.has(path)) ? Object.fromEntries(
+    [...stagingMigration.keys()].map(path => [path, {
+      before: git(["rev-parse", base + ":" + path]).trim(),
+      after: git(["rev-parse", head + ":" + path]).trim()
+    }])
+  ) : undefined;
+  validateCorrection(paths, title, hardeningChange, stagingChange);
 }
 export function certifyRelease({current, plan, git, api}) {
   const source = plan.sourceSha;
