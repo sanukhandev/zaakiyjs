@@ -1,6 +1,6 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
-  "name": "zaakiy-design-intelligence",
+  "name": "zaakiy-design",
   "displayName": "ZaakiyJS Design Intelligence",
   "version": "0.1.0",
   "description": "Design and build accessible, responsive, optimized native ZaakiyJS applications with six skills and local design tools.",

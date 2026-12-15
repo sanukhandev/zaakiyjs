@@ -24,7 +24,12 @@ test("all namespaced MCP tools fit Antigravity limit", () => {
   const manifest = JSON.parse(readFileSync(new URL("../plugin.json", import.meta.url), "utf8"));
   const config = JSON.parse(readFileSync(new URL("../mcp_config.json", import.meta.url), "utf8"));
   for (const server of Object.keys(config.mcpServers)) validateToolNames(manifest.name, server, tools);
-  assert.throws(() => validateToolNames(manifest.name, "design-tools", tools));
+  assert.equal(manifest.name, "zaakiy-design");
+  assert.equal(64 - ("mcp_" + manifest.name + "_tools_").length, 40);
+  assert.throws(() => validateToolNames("zaakiy-design-intelligence", "tools", tools));
+  assert.throws(() => validateToolNames("zaakiy-design-intelligence", "design-tools", tools));
+  validateToolNames(manifest.name, "tools", [{name:"x".repeat(40)}]);
+  assert.throws(() => validateToolNames(manifest.name, "tools", [{name:"x".repeat(41)}]));
 });
 test("package validator succeeds on actual checkout", () => {
   const r = spawnSync(process.execPath, [fileURLToPath(new URL("../scripts/validate.mjs", import.meta.url))], {encoding:"utf8",timeout:5000});
