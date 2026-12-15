@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "design-tools": {
+    "tools": {
       "command": "node",
       "args": [
         "${PLUGIN_ROOT}/scripts/mcp.mjs"

@@ -1,15 +1,25 @@
 import assert from "node:assert/strict";
-import { readFileSync,readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { tools } from "./engine.mjs";
-const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
-const pkg=JSON.parse(read("package.json")), plugin=JSON.parse(read("plugin.json")), mcp=JSON.parse(read("mcp_config.json"));
-assert.equal(pkg.version,plugin.version);
-assert.equal(pkg.name,"@zaakiyjs/antigravity");
-assert.equal(pkg.publishConfig.access,"public");
-assert.equal(Object.keys(pkg.dependencies??{}).length,0);
-assert.equal(mcp.mcpServers["design-tools"].args[0],"${PLUGIN_ROOT}/scripts/mcp.mjs");
-const names=readdirSync(new URL("../skills/",import.meta.url));
-assert.equal(names.length,6);
-for(const name of names){const md=read("skills/"+name+"/SKILL.md");assert.ok(md.startsWith("---\nname: "+name+"\n"));assert.match(md,/\ndescription:/);}
-assert.equal(new Set(tools.map(t=>t.name)).size,6);
-console.log("Package manifest, six skills and six local tools validated.");
+import { validateSkill, validateToolNames } from "./contracts.mjs";
+
+const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+const pkg = JSON.parse(read("package.json"));
+const plugin = JSON.parse(read("plugin.json"));
+const mcp = JSON.parse(read("mcp_config.json"));
+assert.equal(pkg.version, plugin.version);
+assert.equal(pkg.name, "@zaakiyjs/antigravity");
+assert.equal(pkg.publishConfig.access, "public");
+assert.equal(Object.keys(pkg.dependencies ?? {}).length, 0);
+assert.deepEqual(Object.keys(mcp.mcpServers), ["tools"]);
+assert.equal(mcp.mcpServers.tools.command, "node");
+assert.deepEqual(mcp.mcpServers.tools.args, ["${PLUGIN_ROOT}/scripts/mcp.mjs"]);
+assert.equal(plugin.logo, "assets/logo.svg");
+assert.ok(pkg.files.includes("assets"), "Logo directory must be packed");
+assert.match(read(plugin.logo), /^<svg\b/);
+const names = readdirSync(new URL("../skills/", import.meta.url));
+assert.equal(names.length, 6);
+for (const name of names) validateSkill(name, read("skills/" + name + "/SKILL.md"));
+assert.equal(new Set(tools.map(t => t.name)).size, 6);
+validateToolNames(plugin.name, "tools", tools);
+console.log("Package manifest, six skills, logo and six local tools validated.");

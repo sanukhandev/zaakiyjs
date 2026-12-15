@@ -18,7 +18,8 @@
     "scripts",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "assets"
   ],
   "scripts": {
     "build": "node scripts/validate.mjs",

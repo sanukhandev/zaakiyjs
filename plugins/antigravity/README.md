@@ -8,7 +8,7 @@ After registry publication:
 npx @zaakiyjs/antigravity@0.1.0 install
 ```
 
-Or `npm install -D @zaakiyjs/antigravity` followed by `npx zaakiy-antigravity install`. The explicit installer invokes the native agy plugin install command for the package directory. No automatic global changes on npm install. Use `npx zaakiy-antigravity validate` for Antigravity validation or `npx zaakiy-antigravity path` to locate the plugin. Uninstall using Antigravity's installed plugins UI/CLI. Restart or reload Antigravity if required.
+Or `npm install -D @zaakiyjs/antigravity` followed by `npx zaakiy-antigravity install`. The explicit installer invokes the native agy plugin install command for the package directory. No automatic global changes on npm install. Use `npx zaakiy-antigravity validate` for Antigravity validation or `npx zaakiy-antigravity path` to locate the plugin. Uninstall using Antigravity's installed plugins UI/CLI. Restart or reload Antigravity if required. If you installed the earlier development build, reinstall the updated plugin using the same plugin ID `zaakiy-design-intelligence`; if Antigravity retains the old `design-tools` server, uninstall that development plugin through Antigravity first, then reinstall. The new server key is `tools`, so all six namespaced tool names fit the 64-character limit.
 
 ## Skills
 

@@ -13,5 +13,6 @@
     "Design and implement a responsive SaaS dashboard in ZaakiyJS",
     "Add accessible native motion to my application",
     "Review this design and optimize the production build"
-  ]
+  ],
+  "logo": "assets/logo.svg"
 }
