@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default [
-  { ignores: ["**/node_modules/**", ".generated/**", "**/dist/**", "**/build/**", "**/.turbo/**"] },
+  { ignores: ["**/node_modules/**", ".generated/**", "**/dist/**", "**/build/**", "**/.turbo/**", "plugins/antigravity/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { files: ["packages/core/src/jsx-runtime.ts"], rules: { "@typescript-eslint/no-namespace": "off" } },

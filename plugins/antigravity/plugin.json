@@ -1,0 +1,17 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "zaakiy-design-intelligence",
+  "displayName": "ZaakiyJS Design Intelligence",
+  "version": "0.1.0",
+  "description": "Design and build accessible, responsive, optimized native ZaakiyJS applications with six skills and local design tools.",
+  "author": {
+    "name": "Sanu Khan"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/sanukhandev/zaakiyjs",
+  "suggestedPrompts": [
+    "Design and implement a responsive SaaS dashboard in ZaakiyJS",
+    "Add accessible native motion to my application",
+    "Review this design and optimize the production build"
+  ]
+}
