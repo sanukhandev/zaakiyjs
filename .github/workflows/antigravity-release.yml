@@ -1,0 +1,82 @@
+name: Antigravity Plugin Release
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Pack only, or stage with an existing package-specific trusted publisher
+        type: choice
+        options: [pack, stage]
+        default: pack
+      confirmation:
+        description: For stage, enter STAGE ANTIGRAVITY PLUGIN
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: antigravity-plugin-release
+  cancel-in-progress: false
+jobs:
+  pack:
+    if: github.repository == 'sanukhandev/zaakiyjs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plugins/antigravity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: npm run build && npm test && npm run pack:check
+      - name: Pack and test exact installable tarball
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/plugin-release" "$RUNNER_TEMP/plugin-consumer"
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/plugin-release"
+          tarball="$(find "$RUNNER_TEMP/plugin-release" -name '*.tgz' -type f)"
+          test -n "$tarball"
+          cd "$RUNNER_TEMP/plugin-consumer"
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund --offline "$tarball"
+          node node_modules/@zaakiyjs/antigravity/scripts/validate.mjs
+          ./node_modules/.bin/zaakiy-antigravity install --dry-run
+          cd "$RUNNER_TEMP/plugin-release"
+          sha256sum *.tgz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: antigravity-npm-tarball
+          path: ${{ runner.temp }}/plugin-release/
+          if-no-files-found: error
+  stage:
+    needs: pack
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'stage' && inputs.confirmation == 'STAGE ANTIGRAVITY PLUGIN' && vars.NPM_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: npm install --global npm@11.21.3 --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: antigravity-npm-tarball
+          path: plugin-release
+      - name: Verify and stage only the plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd plugin-release
+          sha256sum -c SHA256SUMS
+          tarball="$(find . -maxdepth 1 -name 'zaakiyjs-antigravity-*.tgz' -type f)"
+          test -n "$tarball"
+          test "$(tar -xOzf "$tarball" package/package.json | jq -r .name)" = '@zaakiyjs/antigravity'
+          npm stage publish "$tarball" --access public --tag latest

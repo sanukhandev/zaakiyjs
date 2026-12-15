@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {contrast,invoke} from "../scripts/engine.mjs";
+import {fileURLToPath} from "node:url";
+test("contrast and invalid colors",()=>{assert.equal(contrast("#000000","#FFFFFF").ratio,21);assert.equal(contrast("#777777","#FFFFFF").normalAA,false);assert.throws(()=>contrast("red","#FFFFFF"));});
+test("design and motion",()=>{const r=invoke("generate_design_system",{primary:"#AAFF00",appearance:"dark"});assert.equal(r.contrast.action.normalAA,true);assert.equal(invoke("recommend_motion",{intent:"enter",reducedMotion:true}).durationMs,0);});
+test("budget and strict inputs",()=>{assert.equal(invoke("performance_budget",{metric:"JS KiB",measured:15,maximum:12}).pass,false);assert.throws(()=>invoke("review_checklist",{extra:true}));assert.throws(()=>invoke("performance_budget",{metric:"a",measured:-1,maximum:2}));assert.throws(()=>invoke("get_component_catalog",{category:"__proto__"}));});
+test("stdio initialize, list and call",()=>{const requests=[{id:1,method:"initialize",params:{protocolVersion:"2025-11-25"}},{method:"notifications/initialized"},{id:2,method:"tools/list"},{id:3,method:"tools/call",params:{name:"contrast",arguments:{foreground:"#000000",background:"#FFFFFF"}}},{id:4,method:"tools/call",params:{name:"bad"}}];const r=spawnSync(process.execPath,[fileURLToPath(new URL("../scripts/mcp.mjs",import.meta.url))],{input:requests.map(q=>JSON.stringify({jsonrpc:"2.0",...q})).join("\n")+"\n",encoding:"utf8",timeout:5000});assert.equal(r.status,0,r.stderr);const out=r.stdout.trim().split("\n").map(JSON.parse);assert.equal(out.length,4);assert.equal(out[1].result.tools.length,6);assert.equal(JSON.parse(out[2].result.content[0].text).ratio,21);assert.equal(out[3].result.isError,true);});
+test("installer dry run",()=>{const r=spawnSync(process.execPath,[fileURLToPath(new URL("../scripts/install.mjs",import.meta.url)),"install","--dry-run"],{encoding:"utf8",timeout:5000});assert.equal(r.status,0);assert.ok(r.stdout.trim());});

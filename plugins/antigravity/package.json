@@ -1,0 +1,44 @@
+{
+  "name": "@zaakiyjs/antigravity",
+  "version": "0.1.0",
+  "description": "ZaakiyJS design, motion, build and review skills with local Antigravity MCP tools",
+  "type": "module",
+  "license": "MIT",
+  "author": "Sanu Khan",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "zaakiy-antigravity": "scripts/install.mjs"
+  },
+  "files": [
+    "plugin.json",
+    "mcp_config.json",
+    "skills",
+    "scripts",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/validate.mjs",
+    "test": "node --test checks/plugin.mjs",
+    "pack:check": "npm pack --dry-run --json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sanukhandev/zaakiyjs.git",
+    "directory": "plugins/antigravity"
+  },
+  "keywords": [
+    "antigravity",
+    "agent-skills",
+    "mcp",
+    "zaakiyjs",
+    "ui",
+    "motion"
+  ]
+}
