@@ -8,6 +8,7 @@ const pkg = JSON.parse(read("package.json"));
 const plugin = JSON.parse(read("plugin.json"));
 const mcp = JSON.parse(read("mcp_config.json"));
 assert.equal(pkg.version, plugin.version);
+assert.equal(plugin.name, "zaakiy-design");
 assert.equal(pkg.name, "@zaakiyjs/antigravity");
 assert.equal(pkg.publishConfig.access, "public");
 assert.equal(Object.keys(pkg.dependencies ?? {}).length, 0);

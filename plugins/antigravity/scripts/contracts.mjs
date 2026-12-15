@@ -13,8 +13,14 @@ export function validateSkill(name, source) {
 
 /** Antigravity namespaces MCP tool names and limits them to 64 characters. */
 export function validateToolNames(pluginName, serverName, definitions) {
+  assert.match(pluginName, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  assert.match(serverName, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  const prefix = "mcp_" + pluginName + "_" + serverName + "_";
+  // Local compatibility policy: reserve at least 40 characters for tool names.
+  // Antigravity strict validation warns on long prefixes even if all current tools fit.
+  assert.ok(64 - prefix.length >= 40, prefix + " leaves fewer than 40 characters for tool names");
   for (const tool of definitions) {
-    const fullName = "mcp_" + pluginName + "_" + serverName + "_" + tool.name;
+    const fullName = prefix + tool.name;
     assert.ok(fullName.length <= 64, fullName + " exceeds Antigravity's 64-character tool name limit");
   }
 }
