@@ -36,15 +36,21 @@ async function runOne() {
     await mkdir(inputRoot);
     await writeFile(join(inputRoot, "hero.jpg"), sourceJpeg);
     const started = performance.now();
-    const built = await optimizeLocalImages({
-      inputRoot, outputDir, processor,
+    const options = {
+      inputRoot, outputDir, processor, cacheDir: join(dir, "cache"),
       images: [{
         id: "hero", file: "hero.jpg",
         widths: [320,640,1200], quality: 75,
         formats: ["webp", "avif"], placeholder: true
       }]
-    });
+    };
+    const built = await optimizeLocalImages(options);
     const elapsed = performance.now() - started;
+    const warmStarted = performance.now();
+    const warm = await optimizeLocalImages({ ...options, outputDir: join(dir, "warm") });
+    const warmMs = performance.now() - warmStarted;
+    if (warm.manifest.buildId !== built.manifest.buildId || JSON.stringify(warm.outputs) !== JSON.stringify(built.outputs))
+      throw new Error("Warm image cache changed generated artifacts");
     if (built.outputs.length !== 9 || built.originalBytes !== sourceJpeg.length)
       throw new Error("Missing expected image formats, outputs or source bytes");
     for (const item of built.outputs) {
@@ -76,7 +82,7 @@ async function runOne() {
     if (Object.values(selected).some(x => !Number.isSafeInteger(x) || x < 1))
       throw new Error("Missing image transfer-size comparison");
     return {
-      ms:elapsed, buildId:built.manifest.buildId,
+      ms:elapsed, warmMs, buildId:built.manifest.buildId,
       originalBytes:built.originalBytes,
       totalOutputBytes:built.totalOutputBytes,
       imageVariants:built.outputs.length, selected
@@ -106,6 +112,7 @@ const report={
   variantCount:first.imageVariants, selectedBytes:first.selected,
   savingsPercent:savings, buildSha256:first.buildId,
   samples:5, warmups:1, p50Ms:pct(samples,.5),p95Ms:pct(samples,.95),
+  warmP50Ms:pct(results.map(x => x.warmMs),.5), warmP95Ms:pct(results.map(x => x.warmMs),.95),
   rawMs:samples, note:"Original JPEG vs one responsive variant, not Next.js direct benchmarking"
 };
 const lines=[

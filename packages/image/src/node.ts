@@ -264,3 +264,8 @@ export async function optimizeLocalImages(options: BuildImageOptions): Promise<I
 
 export { zaakiyImagePlugin } from "./vite.js";
 export type { ZaakiyImagePluginOptions } from "./vite.js";
+
+export { pruneImageCache } from "./cache.js";
+export type { ImageCacheLimits } from "./cache.js";
+export { createImageRequestHandler, createRuntimeImage } from "./runtime.js";
+export type { RuntimeImageCatalog, RuntimeImageEntry } from "./runtime.js";

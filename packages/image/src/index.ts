@@ -1,3 +1,4 @@
+import type { ViewNode } from "@zaakiyjs/core";
 /**
  * Browser-safe ZaakiyJS image descriptors.
  * Optimization is performed in Node/CI, never in the browser runtime.
@@ -23,6 +24,8 @@ export interface ImageViewOptions {
   readonly sizes?: string;
   /** Prioritize an LCP/above-fold image; ordinary images remain lazy. */
   readonly priority?: boolean;
+  /** Explicit HTTPS origins for trusted external loader descriptors. Local-only by default. */
+  readonly allowedOrigins?: readonly string[];
 }
 export interface ImageProps {
   readonly src: string;
@@ -41,29 +44,39 @@ function safeAssetPath(value: string): boolean {
     PATH.test(value) && !value.startsWith("//") &&
     !value.split("/").some(part => part === "." || part === "..");
 }
-function checkSrcSet(srcSet: string): void {
+function safeImageUrl(value: string, allowedOrigins: readonly string[] = []): boolean {
+  if (safeAssetPath(value)) return true;
+  if (typeof value !== "string" || value.length > 2048 ||
+      /[\s,\\<>"']/.test(value) || !value.startsWith("https://")) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password && !url.hash &&
+      allowedOrigins.includes(url.origin);
+  } catch { return false; }
+}
+function checkSrcSet(srcSet: string, allowedOrigins?: readonly string[]): void {
   if (typeof srcSet !== "string" || srcSet.length === 0 || srcSet.length > 16_384 ||
       !srcSet.split(",").every(entry => {
         const m = /^(\S+) ([1-9]\d{0,4})w$/.exec(entry.trim());
-        return Boolean(m && safeAssetPath(m[1]!));
+        return Boolean(m && safeImageUrl(m[1]!, allowedOrigins));
       })) throw new TypeError("Invalid local responsive image srcSet");
 }
 function inspect(image: OptimizedImage, options: ImageViewOptions): string {
   if (!image || image.schema !== "zaakiy.image/1" ||
       !Number.isSafeInteger(image.width) || image.width < 1 || image.width > 16_384 ||
       !Number.isSafeInteger(image.height) || image.height < 1 || image.height > 16_384 ||
-      !safeAssetPath(image.src) ||
+      !safeImageUrl(image.src, options?.allowedOrigins) ||
       !Array.isArray(image.sources) || image.sources.length > 2 ||
       typeof options?.alt !== "string" || options.alt.length > 4096) {
     throw new TypeError("Invalid optimized image or missing accessible alt text");
   }
-  checkSrcSet(image.srcSet);
+  checkSrcSet(image.srcSet, options.allowedOrigins);
   const types = new Set<string>();
   for (const source of image.sources) {
     if (!source || !["image/avif", "image/webp"].includes(source.type) ||
         types.has(source.type)) throw new TypeError("Invalid or duplicated picture source");
     types.add(source.type);
-    checkSrcSet(source.srcSet);
+    checkSrcSet(source.srcSet, options.allowedOrigins);
   }
   const sizes = options.sizes ?? "100vw";
   if (typeof sizes !== "string" || !sizes || sizes.length > 1024 ||
@@ -111,9 +124,8 @@ export function createPicture(
     picture.append(element);
   }
   const img = document.createElement("img");
-  img.src = p.src;
-  img.srcset = p.srcSet;
   img.sizes = p.sizes;
+  img.srcset = p.srcSet;
   img.width = p.width;
   img.height = p.height;
   img.alt = p.alt;
@@ -121,5 +133,59 @@ export function createPicture(
   img.decoding = "async";
   img.setAttribute("fetchpriority", p.fetchPriority);
   picture.append(img);
+  img.src = p.src;
   return picture;
+}
+
+/** Native component consumed by the existing compiler component-call ABI.
+ * Props are captured at component initialization; use a keyed region for replacement.
+ */
+export interface ImageComponentProps extends ImageViewOptions {
+  readonly image: OptimizedImage;
+  readonly class?: string;
+  readonly imageClass?: string;
+}
+export function Image(props: ImageComponentProps): ViewNode {
+  const picture = createPicture(document, props.image, props);
+  if (props.class) picture.className = props.class;
+  if (props.imageClass) picture.querySelector("img")!.className = props.imageClass;
+  return picture as unknown as ViewNode;
+}
+export interface ExternalImageOptions {
+  readonly source: string;
+  readonly width: number;
+  readonly height: number;
+  readonly widths: readonly number[];
+  readonly quality?: number;
+  readonly allowedOrigins: readonly string[];
+  readonly loader: (request: { source: string; width: number; quality: number }) => string;
+}
+/** Delegates URL construction to a trusted provider adapter; no network fetch occurs here. */
+export function createExternalImage(options: ExternalImageOptions): OptimizedImage {
+  const { width, height, widths, source, allowedOrigins, loader } = options;
+  const quality = options.quality ?? 75;
+  if (typeof source !== "string" || !source || source.length > 1024 ||
+      !Number.isSafeInteger(width) || width < 1 || width > 16384 ||
+      !Number.isSafeInteger(height) || height < 1 || height > 16384 ||
+      !Array.isArray(widths) || widths.length < 1 || widths.length > 8 ||
+      widths.some(w => !Number.isSafeInteger(w) || w < 1 || w > Math.min(width, 4096)) ||
+      !Number.isSafeInteger(quality) || quality < 30 || quality > 90 ||
+      !Array.isArray(allowedOrigins) || !allowedOrigins.length || allowedOrigins.length > 16 ||
+      typeof loader !== "function") throw new TypeError("Invalid external image configuration");
+  for (const origin of allowedOrigins) {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== "https:" || parsed.origin !== origin)
+      throw new TypeError("External image origin must be an exact HTTPS origin");
+  }
+  const entries = [...new Set(widths)].sort((a, b) => a - b).map(w => {
+    const url = loader({ source, width: w, quality });
+    if (!safeImageUrl(url, allowedOrigins) || !url.startsWith("https://"))
+      throw new TypeError("Unapproved external image URL");
+    return { url, width: w };
+  });
+  return Object.freeze({
+    schema: "zaakiy.image/1", width, height, src: entries[entries.length - 1]!.url,
+    srcSet: entries.map(entry => entry.url + " " + entry.width + "w").join(", "),
+    sources: Object.freeze([])
+  });
 }

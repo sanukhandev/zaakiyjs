@@ -24,7 +24,7 @@ zaakiyImagePlugin({
 });
 ~~~
 
-In a production client build, import the default manifest from `virtual:zaakiy-images` (declare this virtual module in your app's TypeScript declarations using the Node entry's `ImageManifest` type). The plugin caches encodings in `.zaakiy/cache/images/` and emits current hashed assets through Vite under `dist/assets/images/` (or your configured output directory). No generated files are written to `public`. Absolute local Vite bases such as `/site/` are supported; relative and CDN bases, SSR builds, and development-server virtual modules are not yet supported. Continue using the manual optimizer for development until dev integration is implemented. Keep the cache git-ignored; it is trusted local build state, can be removed manually between builds and is not automatically pruned. Corrupt entries fail closed. Vite's normal clean-output behavior is required to remove stale deployment files.
+In development and production client builds, import the default manifest from `virtual:zaakiy-images` (declare this virtual module in your app's TypeScript declarations using the Node entry's `ImageManifest` type). The plugin caches encodings in `.zaakiy/cache/images/` and emits current hashed assets through Vite under `dist/assets/images/` (or your configured output directory). No generated files are written to `public`. Absolute local Vite bases such as `/site/` are supported; relative and CDN bases and SSR builds are not supported by this plugin. Dev serves only the current generated catalog in memory (128 MiB maximum) and reloads on declared source changes; it does not write public files. The trusted cache is git-ignored and pruned after successful generation (default 512 MiB / 8192 entries, configurable through cacheLimits). Use a dedicated cache directory. Corrupt entries fail closed. Vite's normal clean-output behavior is required to remove stale deployment files.
 
 ## Build responsive images (manual Node step)
 
@@ -67,7 +67,7 @@ const props = getImageProps(image, { alt: "A descriptive photograph" });
 
 createPicture emits a real picture element with AVIF/WebP source sets and a JPEG/PNG fallback img. It is not a virtual DOM component. The image has explicit intrinsic width/height for aspect-ratio reservation, lazy loading by default, async decoding and high fetch priority when requested. The optional blurDataURL is provided as metadata, not injected into an inline HTML/style sink.
 
-For SSR, import renderPictureHtml from the browser-safe root entry. Its attributes are HTML-escaped. Avoid injecting arbitrary HTML; only a trusted server template should insert the generated markup. The framework's restricted TSX compiler currently does not support object-spread props or a fully automatic Image component lowering.
+For SSR, import renderPictureHtml from the browser-safe root entry. Its attributes are HTML-escaped. Avoid injecting arbitrary HTML; only a trusted server template should insert the generated markup. Use the native Image component with explicit props in compiled client TSX; source catalog registration remains explicit. SSR uses renderPictureHtml, not the client component.
 
 ## Safety boundaries
 
@@ -89,3 +89,19 @@ This is a **build-time** optimizer. Unlike Next.js' general on-demand /_next/ima
 Root: OptimizedImage, ImageSource, ImageViewOptions, ImageProps, getImageProps, renderPictureHtml, createPicture.
 
 Node: createSharpProcessor, optimizeLocalImages, ImageProcessor, LocalImageSource, BuildImageOptions, ImageManifest, ImageBuildResult and ImageOutputFile.
+
+## Native client TSX
+
+~~~tsx
+import { Image } from "@zaakiyjs/image";
+import manifest from "virtual:zaakiy-images";
+export function Hero() {
+  return <Image image={manifest.images.hero!} alt="Hero photograph" priority={true} sizes="100vw" />;
+}
+~~~
+
+The existing compiler component ABI inserts a native picture; the component captures props once per owner and does not claim reactive prop replacement or SSR lowering. For external providers, use createExternalImage with a trusted loader and exact HTTPS allowedOrigins; pass the same explicit allowedOrigins to Image or renderPictureHtml. The browser loads the provider directly; no server fetch, automatic provider authentication, or signed URL management is included.
+
+## Optional public runtime image endpoint
+
+The Node entry exports createRuntimeImage(entry) for responsive descriptors and createImageRequestHandler({ inputRoot, processor, images, concurrency, maxCacheBytes, requestsPerMinute }) for a Fetch Request -> Response server adapter. Mount only at /_zaakiy/image/ on a public server. The catalog contains trusted local files, explicit dimensions, allowed widths, formats and fallback. It never accepts arbitrary source paths, remote URLs or uploads. The handler has bounded encoding concurrency, cache-miss rate, memory LRU and same-key in-flight deduplication. Catalog sources must stay immutable during the server lifetime; restart on catalog/source changes. Add deployment-level rate limiting, CPU/time/memory limits and monitoring; this is not a private or multi-tenant image service. SSR templates can use renderPictureHtml(createRuntimeImage(entry), options).

@@ -1,6 +1,6 @@
 /** Node-only encoding cache for trusted build inputs. */
 import { createHash } from "node:crypto";
-import { lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { EncodedFormat, ImageProcessor } from "./node.js";
 
@@ -44,4 +44,39 @@ export function cachedEncoder(directory: string, processor: ImageProcessor, sour
     }
     return bytes;
   };
+}
+
+export interface ImageCacheLimits { readonly maxBytes?: number; readonly maxEntries?: number }
+/** Only removes regular files owned by the encoding cache; never follows symlinks. */
+export async function pruneImageCache(directory: string, limits: ImageCacheLimits = {}): Promise<number> {
+  const maxBytes = limits.maxBytes ?? 512 * 1024 * 1024;
+  const maxEntries = limits.maxEntries ?? 8192;
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 ||
+      !Number.isSafeInteger(maxEntries) || maxEntries < 0)
+    throw new TypeError("Invalid image cache limits");
+  const entries: { path: string; size: number; time: number }[] = [];
+  for (const name of await readdir(directory)) {
+    if (!/^[0-9a-f]{64}\.cache$/.test(name)) continue;
+    const path = join(directory, name);
+    try {
+      const info = await lstat(path);
+      if (info.isFile()) entries.push({ path, size: info.size, time: info.mtimeMs });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
+  entries.sort((a, b) => a.time - b.time || a.path.localeCompare(b.path));
+  let bytes = entries.reduce((n, entry) => n + entry.size, 0);
+  let remaining = entries.length;
+  let removed = 0;
+  for (const entry of entries) {
+    if (bytes <= maxBytes && remaining <= maxEntries) break;
+    try { await unlink(entry.path); removed++; }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    bytes -= entry.size;
+    remaining--;
+  }
+  return removed;
 }

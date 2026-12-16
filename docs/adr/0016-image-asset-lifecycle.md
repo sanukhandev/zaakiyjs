@@ -8,3 +8,12 @@ Status: Proposed; acceptance requires review and passing CI.
 - No new runtime dependency, no network access, no change to existing image schemas. Existing manual public output configuration remains supported.
 - Follow-up: dev server support and HMR, cache size/pruning policy, compiler-backed Image API, SSR integration. Optional runtime endpoint requires an explicit separate threat model (allowlisted sources and dimensions, resource/concurrency limits, tenant partitioning, rate limits, SSRF prevention). External loader requires explicit URL/provider policy and browser CSP integration. Neither is implemented here.
 - Release: additive image API, change(image) minor intent under the PR-driven release policy; do not mutate staged beta artifacts or versions.
+
+## Extension slices
+
+- Dev mode uses a bounded in-memory catalog and reloads when declared files change, with a full page reload rather than preserving component state.
+- Cache pruning is limited to cache-owned regular files; default limits are 512 MiB and 8192 entries. No user asset deletion.
+- Native Image component uses existing compiler-owned component insertion and an erased Core ViewNode type; no new IR or browser codec.
+- External loader URLs are explicitly allowlisted HTTPS origins, validated at descriptor generation and rendering. Browser delivery only; no SSR network fetch.
+- Optional server handler serves a fixed public local catalog by ID/width/format, never arbitrary user URLs. Limit concurrent encodings, rate of cache misses and cached bytes, deduplicate in-flight work, verify output digests, and require immutable sources per process. No private tenant use or remote uploads. Hosting must impose request and process limits independently.
+- Benchmark measures warm cached encoding separately from cold encoding. Browser LCP/CLS certification remains an independent gate.

@@ -83,6 +83,10 @@ importers:
 
 
   packages/image:
+    dependencies:
+      '@zaakiyjs/core':
+        specifier: workspace:^
+        version: link:../core
     devDependencies:
       '@types/node':
         specifier: 22.15.30
