@@ -5,3 +5,6 @@ node_modules/
 **/dist/
 **/build/
 *.tsbuildinfo
+
+# Local Zaakiy image build cache
+.zaakiy/cache/

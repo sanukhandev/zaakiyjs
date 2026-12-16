@@ -84,6 +84,11 @@ jobs:
         run: python3 packages/ui-primitives/test/browser/acceptance.py
       - name: Exercise compiled UI component library in all three browser engines
         run: python3 packages/ui/test/browser/acceptance.py
+      - name: Exercise native responsive images in Chromium, Firefox and WebKit
+        run: |
+          mkdir -p .benchmark-image-codec
+          npm install --prefix .benchmark-image-codec --no-save --no-audit --no-fund sharp@0.35.5
+          python3 packages/image/test/browser/acceptance.py
       - name: Assert browser bundle excludes build-only packages
         shell: bash
         run: |
