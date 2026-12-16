@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir, realpath, stat } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { OptimizedImage, ImageSource } from "./index.js";
+import { cachedEncoder } from "./cache.js";
 
 export type EncodedFormat = "jpeg" | "png" | "webp" | "avif";
 export interface ImageMetadata {
@@ -60,6 +61,8 @@ export interface LocalImageSource {
 export interface BuildImageOptions {
   readonly inputRoot: string;
   readonly outputDir: string;
+  /** Optional trusted, persistent Node-only encoding cache directory. */
+  readonly cacheDir?: string;
   readonly publicPath?: string;
   readonly images: readonly LocalImageSource[];
   readonly processor: ImageProcessor;
@@ -155,6 +158,7 @@ async function emit(outputDir: string, bytes: Uint8Array, format: EncodedFormat)
 export async function optimizeLocalImages(options: BuildImageOptions): Promise<ImageBuildResult> {
   if (!options || typeof options.inputRoot !== "string" ||
       typeof options.outputDir !== "string" ||
+      (options.cacheDir !== undefined && (typeof options.cacheDir !== "string" || !options.cacheDir)) ||
       !Array.isArray(options.images) || options.images.length < 1 ||
       options.images.length > 256 || !options.processor ||
       !/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(options.processor.id))
@@ -203,9 +207,12 @@ export async function optimizeLocalImages(options: BuildImageOptions): Promise<I
     const fallback: EncodedFormat = expected === "png" ||
       ((expected === "webp" || expected === "heif") && meta.hasAlpha)
       ? "png" : "jpeg";
+    const encode = options.cacheDir
+      ? cachedEncoder(resolve(options.cacheDir), options.processor, source)
+      : (request: { width: number; format: EncodedFormat; quality: number }) => options.processor.encode(source, request);
     const fileByFormat = new Map<EncodedFormat, Array<{ url: string; width: number }>>();
     const generate = async (format: EncodedFormat, w: number, q: number): Promise<Uint8Array> => {
-      const encoded = await options.processor.encode(source, { width: w, format, quality: q });
+      const encoded = await encode({ width: w, format, quality: q });
       const artifact = await emit(outputDir, encoded, format);
       outputs.push({ imageId: item.id, width: w, format, ...artifact });
       const entries = fileByFormat.get(format) ?? [];
@@ -225,7 +232,7 @@ export async function optimizeLocalImages(options: BuildImageOptions): Promise<I
     }));
     let blurDataURL: string | undefined;
     if (item.placeholder === true) {
-      const tiny = await options.processor.encode(source, {
+      const tiny = await encode({
         width: Math.min(width, 24), format: "webp", quality: 35
       });
       if (tiny.length > 4_096) throw new TypeError("Image blur placeholder is oversized");
@@ -254,3 +261,6 @@ export async function optimizeLocalImages(options: BuildImageOptions): Promise<I
     totalOutputBytes: outputs.reduce((total, file) => total + file.bytes, 0)
   };
 }
+
+export { zaakiyImagePlugin } from "./vite.js";
+export type { ZaakiyImagePluginOptions } from "./vite.js";

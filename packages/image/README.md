@@ -10,7 +10,23 @@ Install @zaakiyjs/image plus a supported image codec in the **build environment*
 
 The default modern format is **WebP**. AVIF is an explicit opt-in because encoding it is more CPU-intensive. The Sharp adapter uses AVIF effort 2 to bound build cost; do not interpret this as universal file-size superiority.
 
-## Build responsive images (Node/Vite build step)
+## Production build with Vite (opt-in)
+
+Keep original images in `src/assets/images/` and use the Node-only plugin alongside your existing Zaakiy Vite plugin:
+
+~~~ts
+import sharp from "sharp";
+import { createSharpProcessor, zaakiyImagePlugin } from "@zaakiyjs/image/node";
+// In the Vite plugins array:
+zaakiyImagePlugin({
+  processor: createSharpProcessor(sharp, "sharp-0.35.5"),
+  images: [{ id: "hero", file: "hero.jpg", widths: [320, 640, 1280] }]
+});
+~~~
+
+In a production client build, import the default manifest from `virtual:zaakiy-images` (declare this virtual module in your app's TypeScript declarations using the Node entry's `ImageManifest` type). The plugin caches encodings in `.zaakiy/cache/images/` and emits current hashed assets through Vite under `dist/assets/images/` (or your configured output directory). No generated files are written to `public`. Absolute local Vite bases such as `/site/` are supported; relative and CDN bases, SSR builds, and development-server virtual modules are not yet supported. Continue using the manual optimizer for development until dev integration is implemented. Keep the cache git-ignored; it is trusted local build state, can be removed manually between builds and is not automatically pruned. Corrupt entries fail closed. Vite's normal clean-output behavior is required to remove stale deployment files.
+
+## Build responsive images (manual Node step)
 
 ~~~ts
 import sharp from "sharp";
@@ -18,7 +34,8 @@ import { createSharpProcessor, optimizeLocalImages } from "@zaakiyjs/image/node"
 
 const { manifest, outputs } = await optimizeLocalImages({
   inputRoot: "./public/photos",
-  outputDir: "./public/_zaakiy/images",
+  outputDir: "./public/_zaakiy/images", // explicit manual mode
+  cacheDir: "./.zaakiy/cache/images", // optional incremental encoding cache
   publicPath: "/_zaakiy/images/",
   processor: createSharpProcessor(sharp, "sharp-0.35.5"),
   images: [{
