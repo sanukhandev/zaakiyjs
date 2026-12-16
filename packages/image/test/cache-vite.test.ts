@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { build } from "vite";
+import { build, createServer } from "vite";
 import { optimizeLocalImages, zaakiyImagePlugin } from "../src/node.js";
 import type { ImageProcessor } from "../src/node.js";
 
@@ -101,4 +101,40 @@ describe("Zaakiy image Vite production adapter", () => {
         .rejects.toThrow(/Reserved image output/);
     });
   });
+});
+
+describe("Zaakiy image Vite development adapter", () => {
+  it("serves current assets and refreshes the virtual manifest on image changes", async () => {
+    await fixture(async root => {
+      const { processor, calls } = codec();
+      const server = await createServer({ root, configFile: false, base: "/site/", logLevel: "silent",
+        server: { host: "127.0.0.1", port: 0, hmr: false },
+        plugins: [zaakiyImagePlugin({ images, processor })] });
+      try {
+        await server.listen();
+        const address = server.httpServer?.address();
+        if (!address || typeof address === "string") throw new Error("Missing dev address");
+        const origin = "http://127.0.0.1:" + address.port;
+        const getManifestCode = async () =>
+          (await server.transformRequest("/@id/__x00__virtual:zaakiy-images"))?.code ?? "";
+        const first = await getManifestCode();
+        const pattern = /\/site\/assets\/images\/[a-f0-9]{32}\.webp/;
+        const firstUrl = first.match(pattern)?.[0];
+        expect(firstUrl).toBeTruthy();
+        expect((await fetch(origin + firstUrl)).headers.get("content-type")).toBe("image/webp");
+        expect(calls()).toBe(5);
+        const source = join(root, "src/assets/images/photo.jpg");
+        await writeFile(source, "modified-development-source");
+        await expect.poll(async () => (await getManifestCode()).match(pattern)?.[0],
+          { timeout: 10000 }).not.toBe(firstUrl);
+        const next = (await getManifestCode()).match(pattern)?.[0];
+        expect(next).toBeTruthy();
+        expect(next).not.toBe(firstUrl);
+        expect((await fetch(origin + next)).status).toBe(200);
+        expect((await fetch(origin + firstUrl)).status).toBe(404);
+        expect(calls()).toBe(10);
+        await expect(readdir(join(root, "public"))).rejects.toThrow();
+      } finally { await server.close(); }
+    });
+  }, 20000);
 });

@@ -1,6 +1,6 @@
 # @zaakiyjs/image
 
-A local-first, compiler-compatible image optimization foundation for ZaakiyJS. It offers responsive width variants, WebP/AVIF, an accessible native picture, optional tiny blur data URLs, content-addressed assets, layout-stable dimensions and SSR HTML output.
+A local-first, compiler-compatible image optimization package for ZaakiyJS. It offers responsive width variants, WebP/AVIF, an accessible native picture, optional tiny blur data URLs, content-addressed assets, layout-stable dimensions and SSR HTML output.
 
 **No Next.js, React, Vue, network request or mandatory image processing dependency is added to browser bundles.**
 
@@ -10,7 +10,7 @@ Install @zaakiyjs/image plus a supported image codec in the **build environment*
 
 The default modern format is **WebP**. AVIF is an explicit opt-in because encoding it is more CPU-intensive. The Sharp adapter uses AVIF effort 2 to bound build cost; do not interpret this as universal file-size superiority.
 
-## Production build with Vite (opt-in)
+## Development and production with Vite (opt-in)
 
 Keep original images in `src/assets/images/` and use the Node-only plugin alongside your existing Zaakiy Vite plugin:
 

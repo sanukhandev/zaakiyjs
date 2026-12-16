@@ -133,6 +133,8 @@ const lines=[
  "| Full build (9 variants + blur) | "+report.p50Ms.toFixed(1)+" ms | "+
    report.p95Ms.toFixed(1)+" ms | "+first.totalOutputBytes.toLocaleString()+" B |",
  "",
+ "Warm cache replay (same artifact hashes): p50 "+report.warmP50Ms.toFixed(1)+" ms, p95 "+report.warmP95Ms.toFixed(1)+" ms.",
+ "",
  "Browser transfer compares **one selected image variant**, not the sum of every generated responsive asset.",
  "Build processing cost is measured separately, not mistaken for user-facing load latency.",
  "No real-browser LCP/CLS, network timing, or direct Next.js optimizer comparison is claimed.",

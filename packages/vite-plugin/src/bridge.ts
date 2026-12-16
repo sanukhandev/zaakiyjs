@@ -211,7 +211,7 @@ export function formatDiagnostic(diagnostic: CompilerDiagnostic, fallback: strin
   };
 }
 
-const forbidden = /^@zaakiyjs\/(?:(?:ai|proxy|compiler|styles|vite-plugin)(?:\/|$)|compat(?:$|\/(?!abort(?:\/|$))))/;
+const forbidden = /^@zaakiyjs\/(?:(?:ai|proxy|compiler|styles|vite-plugin)(?:\/|$)|image\/node(?:\/|$)|compat(?:$|\/(?!abort(?:\/|$))))/;
 export function forbiddenBrowserImport(specifier: string): boolean {
   return forbidden.test(specifier);
 }

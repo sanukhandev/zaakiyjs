@@ -46,7 +46,7 @@ function safeAssetPath(value: string): boolean {
 }
 function safeImageUrl(value: string, allowedOrigins: readonly string[] = []): boolean {
   if (safeAssetPath(value)) return true;
-  if (typeof value !== "string" || value.length > 2048 ||
+  if (!Array.isArray(allowedOrigins) || typeof value !== "string" || value.length > 2048 ||
       /[\s,\\<>"']/.test(value) || !value.startsWith("https://")) return false;
   try {
     const url = new URL(value);
@@ -125,7 +125,6 @@ export function createPicture(
   }
   const img = document.createElement("img");
   img.sizes = p.sizes;
-  img.srcset = p.srcSet;
   img.width = p.width;
   img.height = p.height;
   img.alt = p.alt;
@@ -133,6 +132,7 @@ export function createPicture(
   img.decoding = "async";
   img.setAttribute("fetchpriority", p.fetchPriority);
   picture.append(img);
+  img.srcset = p.srcSet;
   img.src = p.src;
   return picture;
 }

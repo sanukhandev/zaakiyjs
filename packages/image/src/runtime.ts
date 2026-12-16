@@ -31,6 +31,10 @@ const MIME: Record<EncodedFormat, string> = {
 };
 function check(entry: RuntimeImageEntry): void {
   if (!entry || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(entry.id) ||
+      typeof entry.file !== "string" || !entry.file || entry.file.length > 512 ||
+      /[\\\\:]/.test(entry.file) || [...entry.file].some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) ||
+      entry.file.split("/").some(part => !part || part === "." || part === "..") ||
+      !/\.(?:jpe?g|png|webp|avif)$/i.test(entry.file) ||
       !Number.isSafeInteger(entry.width) || entry.width < 16 || entry.width > 16384 ||
       !Number.isSafeInteger(entry.height) || entry.height < 16 || entry.height > 16384 ||
       entry.width * entry.height > 40000000 ||
@@ -78,7 +82,7 @@ export function createImageRequestHandler(options: RuntimeImageCatalog): (reques
   const cache = new Map<string, Cached>();
   const inflight = new Map<string, Promise<Cached>>();
   let bytes = 0;
-  let minute = 0;
+  let windowStarted = 0;
   let requests = 0;
   const fail = (status: number, extra: Record<string,string> = {}): Response =>
     new Response(null, { status, headers: { "Cache-Control": "no-store", ...extra } });
@@ -117,8 +121,8 @@ export function createImageRequestHandler(options: RuntimeImageCatalog): (reques
     if (!item) {
       let work = inflight.get(key);
       if (!work) {
-        const now = Math.floor(Date.now() / 60000);
-        if (now !== minute) { minute = now; requests = 0; }
+        const now = Date.now();
+        if (now - windowStarted >= 60000) { windowStarted = now; requests = 0; }
         if (requests >= rate || inflight.size >= concurrency)
           return fail(429, { "Retry-After": "1" });
         requests++;
