@@ -126,6 +126,10 @@ export interface NavigationResult {
   readonly status: "committed" | "cancelled" | "blocked";
   readonly url: string;
 }
+/** Explicit module-only prefetch. No guard, loader, page setup or history mutation. */
+export interface RoutePrefetchOptions {
+  readonly signal?: AbortSignal;
+}
 export interface NavigationOptions {
   readonly history?: "push" | "replace" | "none";
   readonly force?: boolean;

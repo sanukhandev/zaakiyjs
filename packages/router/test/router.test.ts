@@ -156,6 +156,55 @@ describe("navigation transactions", () => {
     } finally { f.dispose(); host.remove(); }
   });
 
+  it("retains live page and pending/error boundary state until a loader succeeds", async () => {
+    const loading = deferred<string>();
+    const cleanup = vi.fn();
+    const f = fixture([{
+      id: "home", path: "/home", adapter: {
+        setup: () => onCleanup(cleanup),
+        render: () => ({ node: document.createElement("input") }),
+      }
+    }, { id: "loaded", path: "/loaded", loader: () => loading.promise }]);
+    const host = document.createElement("div");
+    f.router.attachOutlet(host);
+    try {
+      await f.router.start();
+      const old = host.querySelector("input");
+      old!.value = "retained";
+      const navigation = f.router.navigate("/loaded");
+      const failed = expect(navigation).rejects.toThrow("data failed");
+      await vi.waitFor(() => expect(f.router.signals.pending.value).toBe("/loaded"));
+      expect(f.router.signals.status.value).toBe("loading");
+      expect(host.querySelector("input")).toBe(old);
+      expect(f.router.signals.url.value).toBe("/home");
+      loading.reject(new Error("data failed"));
+      await failed;
+      expect(f.router.signals.status.value).toBe("error");
+      expect(f.router.signals.pending.value).toBeNull();
+      expect(host.querySelector("input")).toBe(old);
+      expect(old!.value).toBe("retained");
+      expect(cleanup).not.toHaveBeenCalled();
+      expect(f.history.current()).toBe("/home");
+    } finally { f.dispose(); }
+  });
+
+  it("reinitializes a same-URL route whose public owner has already been disposed", async () => {
+    const f = fixture([{ id: "home", path: "/home", adapter: {
+      render: () => ({ node: document.createElement("input") })
+    } }]);
+    const host = document.createElement("div");
+    f.router.attachOutlet(host);
+    try {
+      await f.router.start();
+      const old = host.querySelector("input");
+      const oldOwner = f.router.signals.matches.value.at(-1)!.owner;
+      disposeOwner(oldOwner);
+      expect((await f.router.navigate("/home")).status).toBe("committed");
+      expect(host.querySelector("input")).not.toBe(old);
+      expect(f.router.signals.matches.value.at(-1)?.owner.disposed).toBe(false);
+    } finally { f.dispose(); }
+  });
+
   it("errors explicitly on unmatched paths without a wildcard", async () => {
     const f = fixture([home]);
     try {
@@ -249,6 +298,96 @@ describe("navigation transactions", () => {
       expect(host.querySelector("strong")).not.toBeNull();
       expect(disposed).toHaveBeenCalledTimes(1);
     } finally { f.dispose(); host.remove(); }
+  });
+
+  it("disposes removed descendant owners and DOM when navigating to a retained ancestor", async () => {
+    const cleanup = vi.fn();
+    const f = fixture([{
+      id: "layout", path: "/app", adapter: {
+        render: () => {
+          const node = document.createElement("main");
+          return { node, outlet: node };
+        }
+      },
+      children: [{ id: "child", path: "child", adapter: {
+        setup: () => onCleanup(cleanup),
+        render: () => ({ node: document.createElement("input") })
+      } }]
+    }], "/app/child");
+    const host = document.createElement("div");
+    f.router.attachOutlet(host);
+    try {
+      await f.router.start();
+      const layout = host.querySelector("main");
+      const child = host.querySelector("input");
+      const childOwner = f.router.signals.matches.value.at(-1)!.owner;
+      await f.router.navigate("/app");
+      expect(f.router.signals.matches.value.map(m => m.route.id)).toEqual(["layout"]);
+      expect(host.querySelector("main")).toBe(layout);
+      expect(host.querySelector("input")).toBeNull();
+      expect(child?.parentNode).toBeNull();
+      expect(childOwner.disposed).toBe(true);
+      expect(cleanup).toHaveBeenCalledTimes(1);
+    } finally { f.dispose(); }
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it("supports data-only descendants of a rendered parent without an outlet", async () => {
+    const f = fixture([{
+      id: "layout", path: "/app", adapter: {
+        render: () => ({ node: document.createElement("main") })
+      },
+      children: [
+        { id: "a", path: "a", loader: () => "one" },
+        { id: "b", path: "b", loader: () => "two" }
+      ]
+    }], "/app/a");
+    const host = document.createElement("div");
+    f.router.attachOutlet(host);
+    try {
+      await f.router.start();
+      const parent = host.querySelector("main");
+      expect(parent).not.toBeNull();
+      const previous = f.router.signals.matches.value.at(-1)!.owner;
+      await f.router.navigate("/app/b");
+      expect(host.querySelector("main")).toBe(parent);
+      expect(previous.disposed).toBe(true);
+      expect(f.router.signals.matches.value.at(-1)?.data).toBe("two");
+    } finally { f.dispose(); }
+  });
+
+  it("commits a consistent destination while surfacing a replaced route cleanup failure", async () => {
+    const failures = new Error("child teardown");
+    const parentCleanup = vi.fn();
+    const childCleanup = vi.fn(() => { throw failures; });
+    const f = fixture([home, {
+      id: "layout", path: "/app", adapter: {
+        setup: () => onCleanup(parentCleanup),
+        render: () => {
+          const node = document.createElement("main");
+          return { node, outlet: node };
+        }
+      },
+      children: [{ id: "child", path: "child", adapter: {
+        setup: () => onCleanup(childCleanup),
+        render: () => ({ node: document.createElement("p") })
+      } }]
+    }], "/app/child");
+    const host = document.createElement("div");
+    f.router.attachOutlet(host);
+    try {
+      await f.router.start();
+      const previous = f.router.signals.matches.value.map(match => match.owner);
+      expect((await f.router.navigate("/home")).status).toBe("committed");
+      expect(previous.every(owner => owner.disposed)).toBe(true);
+      expect(parentCleanup).toHaveBeenCalledTimes(1);
+      expect(childCleanup).toHaveBeenCalledTimes(1);
+      expect(host.childNodes).toHaveLength(0);
+      expect(f.router.signals.url.value).toBe("/home");
+      expect(f.router.signals.status.value).toBe("error");
+      expect(f.router.signals.error.value).toBe(failures);
+      expect(f.history.current()).toBe("/home");
+    } finally { f.dispose(); }
   });
 
   it("is idempotent on start and cleans up history subscriptions on dispose", async () => {

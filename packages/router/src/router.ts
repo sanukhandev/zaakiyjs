@@ -8,7 +8,7 @@ import { compileRoutes, matchRoutes, buildRoutePath } from "./match.js";
 import type {
   ActiveRoute, CancellationReason, CompiledRoute, GuardDecision,
   NavigationOptions, NavigationResult, PageAdapterContext, PageView,
-  RouteContext, RouteMatch, RouteModule, RouteTarget, RouterOptions,
+  RouteContext, RouteMatch, RouteModule, RouteTarget, RoutePrefetchOptions, RouterOptions,
   RouterSignals, ReadonlySearchParams
 } from "./types.js";
 import {
@@ -89,7 +89,7 @@ function prefixLength(previous: readonly RuntimeEntry[], next: readonly RouteMat
         a.pathname !== b.pathname || !paramsSame(a.params, b.params)) break;
   }
   // Query/hash changes reload only the leaf. Parent layouts remain stable.
-  if (oldUrl !== newUrl && index === next.length && index > 0) {
+  if (oldUrl !== newUrl && previous.length === next.length && index === next.length && index > 0) {
     const before = new URL(oldUrl, ORIGIN);
     const after = new URL(newUrl, ORIGIN);
     // A hash-only change must not destroy a live page's owner or input state.
@@ -109,7 +109,11 @@ function abortReason(signal: AbortSignal): CancellationReason {
  * explicitly scoped; this does not patch or propagate lexical owner context.
  */
 function abortable<T>(work: PromiseLike<T> | T, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) return Promise.reject(new NavigationCancelledError(abortReason(signal)));
+  if (signal.aborted) {
+    // Observe a rejected user promise even when it synchronously aborted its owner.
+    void Promise.resolve(work).catch(() => {});
+    return Promise.reject(new NavigationCancelledError(abortReason(signal)));
+  }
   return new Promise<T>((resolve, reject) => {
     const release = (): void => signal.removeEventListener("abort", onAbort);
     const onAbort = (): void => {
@@ -190,6 +194,7 @@ export class Router {
   private starting: Promise<NavigationResult> | null = null;
   private disposed = false;
   private committing = false;
+  private lifetime: AbortController | undefined;
   private host: Element | null = null;
 
   constructor(private readonly options: RouterOptions) {
@@ -254,6 +259,40 @@ export class Router {
     return (this.base === "/" ? "" : this.base) + path + (search ? "?" + search : "") + hash;
   }
 
+  /** Lazily created lifetime signal for optional consumers such as link prefetch. */
+  get lifetimeSignal(): AbortSignal {
+    this.lifetime ??= new AbortController();
+    if (this.disposed && !this.lifetime.signal.aborted) this.lifetime.abort("router-disposed");
+    return this.lifetime.signal;
+  }
+
+  /**
+   * Explicitly warm matched lazy modules (including Vite-managed imported CSS).
+   * Guards, loaders, page adapters and navigation state are never evaluated here.
+   * Dynamic imports cannot be undone once started; cancelling a waiter does not
+   * invalidate the shared module cache or interrupt navigation.
+   */
+  async prefetch<P extends string>(target: string | RouteTarget<P>, options: RoutePrefetchOptions = {}): Promise<void> {
+    if (this.disposed) throw new Error("Router disposed");
+    const raw = typeof target === "string" ? target : this.href(target);
+    const url = normalizeUrl(raw, this.urlState.peek());
+    const path = pathnameWithinBase(url, this.base);
+    if (path === null) throw new UnsafeNavigationError("Prefetch outside configured application base");
+    const matches = matchRoutes(this.table, path);
+    if (matches.length === 0) throw new RouteNotFoundError("No route matched " + path);
+    const signal = options.signal ? AbortSignal.any([this.lifetimeSignal, options.signal]) : this.lifetimeSignal;
+    for (const { route } of matches) {
+      if (signal.aborted) throw new NavigationCancelledError(abortReason(signal));
+      if (!route.lazy) continue;
+      try {
+        await abortable(this.moduleFor(this.table.byId.get(route.id)!), signal);
+      } catch (error) {
+        if (error instanceof NavigationCancelledError) throw error;
+        throw new RouteModuleLoadError(route.id, error);
+      }
+    }
+  }
+
   navigate<P extends string>(target: string | RouteTarget<P>, options: NavigationOptions = {}): Promise<NavigationResult> {
     // Old page cleanup may synchronously navigate; let the current atomic
     // commit finish before beginning a new transaction.
@@ -266,6 +305,9 @@ export class Router {
   forward(): void { this.options.history.go(1); }
   /** Abort and synchronously dispose all uncommitted route scopes. */
   cancel(reason: CancellationReason = "explicit"): void {
+    // Once old-route teardown starts the commit is irreversible. Explicit
+    // cancel (e.g. from a cleanup callback) cannot restore disposed owners.
+    if (this.committing && reason === "explicit") return;
     const tx = this.current;
     if (!tx) return;
     if (!tx.controller.signal.aborted) tx.controller.abort(reason);
@@ -303,9 +345,17 @@ export class Router {
   }
 
   private prepareView(next: RuntimeEntry[], common: number, from: URL, to: URL, signal: AbortSignal): () => void {
-    // A hash-only navigation can reuse the entire page chain. There is no
-    // new child and therefore no reason to require a nested layout outlet.
+    // A hash-only navigation or a transition to a retained ancestor may
+    // have no new view. Removed descendants are still disposed at commit.
     if (common === next.length || !this.host) return () => {};
+    // Only rendered descendants need a native outlet; data-only routes
+    // participate in ownership and loaders without adding a DOM node.
+    let lastRenderable = next.length - 1;
+    for (; lastRenderable >= common; lastRenderable--) {
+      const { module, route } = next[lastRenderable]!;
+      if (module?.adapter ?? route.adapter) break;
+    }
+    if (lastRenderable < common) return () => {};
     const host = this.host;
     const doc = host.ownerDocument;
     const staging = doc.createDocumentFragment();
@@ -350,21 +400,26 @@ export class Router {
       }
       (entry as { view?: PageView }).view = view;
       target.appendChild(view.node);
-      if (i < next.length - 1) {
+      if (i < lastRenderable) {
         if (!view.outlet) throw new RouteConfigurationError("Nested layout requires an outlet: " + entry.route.id);
         target = view.outlet;
       }
     }
-    return () => {
-      // Dispose removed route owners before detaching their DOM, preserving
-      // provider visibility during teardown. Reused layouts remain untouched.
-      for (let i = this.active.length - 1; i >= common; i--) {
-        const entry = this.active[i];
-        if (!entry) continue;
-        try { disposeOwner(entry.owner); } finally { entry.view?.node.parentNode?.removeChild(entry.view.node); }
-      }
-      finalTarget.appendChild(staging);
-    };
+    return () => { finalTarget.appendChild(staging); };
+  }
+
+  private removeObsoleteRoutes(common: number): unknown[] {
+    // Always remove old descendants, even when all next routes are retained.
+    // Teardown is child-first; a failure must not strand other old owners or
+    // leave route state pointing at already disposed DOM.
+    const errors: unknown[] = [];
+    for (let i = this.active.length - 1; i >= common; i--) {
+      const entry = this.active[i]!;
+      try { disposeOwner(entry.owner); }
+      catch (error) { errors.push(error); }
+      finally { entry.view?.node.parentNode?.removeChild(entry.view.node); }
+    }
+    return errors;
   }
 
   private async transition(raw: string, options: NavigationOptions, isPop: boolean): Promise<NavigationResult> {
@@ -378,7 +433,8 @@ export class Router {
     this.current = tx;
     const committedUrl = serialize(from);
     const attemptedUrl = serialize(to);
-    if (attemptedUrl === committedUrl && this.active.length > 0 && !options.force) {
+    if (attemptedUrl === committedUrl && this.active.length > 0 &&
+        this.active.every(entry => !entry.owner.disposed) && !options.force) {
       this.current = null;
       this.statusState.value = "idle";
       this.pendingState.value = null;
@@ -471,11 +527,9 @@ export class Router {
       const destination = serialize(to);
       this.committing = true;
       try {
-        if (this.host) {
-          applyView();
-        } else {
-          for (let i = this.active.length - 1; i >= common; i--) disposeOwner(this.active[i]!.owner);
-        }
+        const cleanupErrors = this.removeObsoleteRoutes(common);
+        requireCurrent(tx, this.current, this.options.owner);
+        applyView();
         // Route state and History become authoritative before any mount hooks
         // execute, so a mount-triggered redirect can never publish stale state.
         this.pendingOwners.delete(tx.id);
@@ -491,9 +545,10 @@ export class Router {
           this.paramsState.value = this.active.at(-1)?.params ?? {};
           this.searchState.value = readonlySearch(to.search);
           this.hashState.value = to.hash;
-          this.statusState.value = "idle";
+          this.statusState.value = cleanupErrors.length ? "error" : "idle";
           this.pendingState.value = null;
-          this.errorState.value = null;
+          this.errorState.value = cleanupErrors.length === 1 ? cleanupErrors[0] :
+            cleanupErrors.length > 1 ? new AggregateError(cleanupErrors, "Replaced route cleanup failed") : null;
         });
         this.current = null;
       } finally {
@@ -538,6 +593,7 @@ export class Router {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.lifetime?.abort("router-disposed");
     this.cancel("router-disposed");
     this.current = null;
     for (const id of [...this.pendingOwners.keys()]) this.releasePending(id);
