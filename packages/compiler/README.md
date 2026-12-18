@@ -32,6 +32,8 @@ The compiler result is ordered arrays of JS and CSS assets, diagnostics, optiona
 - Static class utility token discovery (metadata only, not CSS generation).
 - Impure **nonreactive** expressions evaluated once at setup; reactive expressions containing unknown calls fail closed.
 - Hygienic generated identifiers, stable ESM import ordering, and no browser DOM/helper imports for TSX modules without JSX.
+- Generated modules import only the runtime helpers referenced by emitted JavaScript, including those in nested component, slot, conditional and keyed factories. Static native subtrees retain the owner guard but do not import unused binding helpers or signals.
+- Proven static primitive attribute/property writes omit redundant value temporaries and null checks. String coercion remains observable for non-null string-valued DOM/CSS sinks, and all writes continue through the validating runtime helpers. Unknown expressions and reactive bindings are unchanged.
 - Conservative reactivity detection for aliased and nested `.value` reads; actual dependencies are dynamically tracked by the runtime.
 
 Example:
@@ -43,6 +45,8 @@ Example:
     }
 
 Generated output imports helpers from @zaakiyjs/dom/compiler and owners from @zaakiyjs/core. DOM text is created via createText, updated via bindText, and never inserted via innerHTML. This is an **ABI consumer**, not a working browser preview while the M1 core/signals/DOM packages are being developed.
+
+Precise helper imports reduce generated module overhead and reliance on bundler tree shaking, but do not alone guarantee a smaller production bundle: unused named imports can already be removed by ESM-aware bundlers. Measure minified route payloads separately from standalone compiler output.
 
 ## Explicit unsupported behavior
 

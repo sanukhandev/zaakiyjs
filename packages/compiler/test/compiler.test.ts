@@ -115,6 +115,127 @@ function allText(node: FakeNode): string {
   return "kind" in node ? node.data : node.children.map(allText).join("");
 }
 
+/** Inspect only compiler-injected aliased imports, not source-authored imports. */
+function generatedImports(code: string, module: string): string[] {
+  return [...code.matchAll(/import\s*\{([^}]+)\}\s*from\s*"([^"]+)"/g)]
+    .filter(match => match[2] === module)
+    .flatMap(match => [...match[1]!.matchAll(/(\w+)\s+as\s+__z\w+/g)].map(alias => alias[1]!));
+}
+
+describe("precise compiler runtime imports", () => {
+  it("emits only the helpers used by a static native subtree", () => {
+    const source = 'function App() { return <main>Hello</main>; }';
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(generatedImports(code, "@zaakiyjs/dom/compiler")).toEqual(["createElement", "createText"]);
+    expect(generatedImports(code, "@zaakiyjs/core")).toEqual(["getOwner"]);
+    expect(code).not.toContain("@zaakiyjs/signals");
+    expect(allText(execute(source, "App").root)).toBe("Hello");
+  });
+
+  it("retains owner initialization without a DOM import in a component-only module", () => {
+    const source = 'declare function Widget(): import("@zaakiyjs/core").ViewNode; function App(){return <Widget />;}';
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code).not.toContain("@zaakiyjs/dom/compiler");
+    expect(generatedImports(code, "@zaakiyjs/core")).toEqual([
+      "getOwner", "createOwner", "initializeOwnedComponent"
+    ]);
+    expect(code).not.toContain("@zaakiyjs/signals");
+  });
+
+  it("keeps hygienic aliases and preserves property, attribute and text evaluation order", () => {
+    const source = [
+      'declare function read(label: string): string;',
+      'function App() { const __zSetAttribute = "user";',
+      'return <main title={read(__zSetAttribute)}><input value={read("property")} />{read("text")}</main>; }'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(generatedImports(code, "@zaakiyjs/dom/compiler")).toEqual([
+      "createElement", "createText", "setProperty", "setAttribute"
+    ]);
+    expect(code).toMatch(/setAttribute as __zSetAttribute_\d+/);
+    const reads: string[] = [];
+    const {root, elements} = execute(source, "App", {read: (label: string) => {
+      reads.push(label); return label;
+    }});
+    expect(reads).toEqual(["user", "property", "text"]);
+    expect(allText(root)).toBe("text");
+    expect(elements[0]?.attributes.title).toBe("user");
+    expect(elements[1]?.properties.value).toBe("property");
+  });
+
+  it("does not import helpers for a removed literal branch", () => {
+    const source = 'function App() { return <main>{false ? <button onClick={() => {}}>Unused</button> : <span>Live</span>}</main>; }';
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(generatedImports(code, "@zaakiyjs/dom/compiler")).toEqual(["createElement", "createText"]);
+    expect(code).not.toContain("Unused");
+    expect(allText(execute(source, "App").root)).toBe("Live");
+  });
+
+  it("includes helpers used only inside nested keyed and conditional factories", () => {
+    const source = [
+      'import {For} from "@zaakiyjs/core";',
+      'const rows = [{id: 1, label: "row", active: true}];',
+      'function App(){return <ul><For each={rows} by={row => row.id}>{row =>',
+      '<li>{row.active ? <button onClick={() => row.id}>{row.label}</button> : <span>inactive</span>}</li>',
+      '}</For></ul>;}'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(generatedImports(code, "@zaakiyjs/dom/compiler")).toEqual([
+      "createElement", "createText", "bindText", "listen", "createRegion",
+      "bindConditionalRegion", "bindKeyedRegion"
+    ]);
+    expect(generatedImports(code, "@zaakiyjs/core")).toEqual(["getOwner"]);
+    expect(generatedImports(code, "@zaakiyjs/signals")).toEqual(["signal"]);
+  });
+});
+
+describe("conservative literal attribute emission", () => {
+  it("removes temporary variables and dead coercion branches for literal markup", () => {
+    const source = 'function App(){return <main title="literal" data-null={null} data-false={false} data-number={3}><input value="ready" /></main>;}';
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code).not.toContain("__z_value_");
+    expect(code).toMatch(/__zSetAttribute\(\w+, "title", String\(\(?["']literal["']\)?\)\)/);
+    expect(code).toMatch(/__zSetAttribute\(\w+, "data-null", null\)/);
+    expect(code).toMatch(/__zSetProperty\(\w+, "value", \(?["']ready["']\)?\)/);
+    const {elements} = execute(source, "App");
+    expect(elements[0]?.attributes).toEqual({
+      title: "literal", "data-null": null, "data-false": "false", "data-number": "3"
+    });
+    expect(elements[1]?.properties.value).toBe("ready");
+  });
+
+  it("preserves observable coercion through String and evaluates dynamic values exactly once", () => {
+    const source = [
+      'declare function record(value: unknown): string;',
+      'function App(){ const String = record;',
+      'return <main title="literal" data-null={null} data-dynamic={record("dynamic")} data-false={false} />; }'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    expect(result.js[0]!.code).toMatch(/__zSetAttribute\(\w+, "title", String\(\(?["']literal["']\)?\)\)/);
+    const calls: unknown[] = [];
+    const {elements} = execute(source, "App", {record: (value: unknown) => {
+      calls.push(value);return String(value);
+    }});
+    expect(calls).toEqual(["literal", "dynamic", "dynamic", false]);
+    expect(elements[0]?.attributes).toEqual({
+      title: "literal", "data-null": null, "data-dynamic": "dynamic", "data-false": "false"
+    });
+  });
+});
+
 describe("TSX-to-DOM compiler safe vertical slice", () => {
   it("does not capture user variables with generated local DOM or owner names", () => {
     const source = 'function App(){const __z_owner_0="outer"; const __z_text_2="text";' +

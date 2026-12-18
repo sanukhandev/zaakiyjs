@@ -23,6 +23,11 @@ function isJsx(node: ts.Node): node is ts.JsxElement | ts.JsxSelfClosingElement 
 
 const jsLiteral = (value: string): string => JSON.stringify(value);
 
+// The IR marks literal syntax pure, but not every pure expression is a
+// primitive literal. Restrict this pass to complete literal tokens rather than
+// evaluating expressions or making assumptions about global constructors.
+const NON_NULL_PRIMITIVE_LITERAL = /^(?:"(?:[^"\\\r\n]|\\[\s\S])*"|'(?:[^'\\\r\n]|\\[\s\S])*'|true|false|-?(?:0|[1-9]\d*)(?:\.\d+)?)$/;
+
 /**
  * A keyed component may receive a stable zero-argument accessor to the
  * current item, not a one-time item snapshot. Only plain identifier/property
@@ -260,6 +265,21 @@ class Builder {
         jsLiteral(node.name) + ", () => " + expr + ");", node.expression.span);
       return;
     }
+    // A literal needs no temporary or nullability check. Keep String() for
+    // non-null attribute/style values: its binding may be shadowed or replaced
+    // by application code, so compile-time coercion could change behavior.
+    // All writes still go through the original validating runtime helpers.
+    const literal = resolved.source.trim();
+    if (node.expression.purity === "pure" &&
+        (literal === "null" || NON_NULL_PRIMITIVE_LITERAL.test(literal))) {
+      const setter = node.target === "property" ? this.abi.setProperty :
+        node.target === "style" ? this.abi.setStyle : this.abi.setAttribute;
+      const value = node.target === "property" || literal === "null"
+        ? literal : "String(" + literal + ")";
+      this.push(setter + "(" + el + ", " + jsLiteral(node.name) + ", " + value + ");",
+        node.expression.span);
+      return;
+    }
     const val = this.variable("value");
     this.push("const " + val + " = " + expr + ";");
     if (node.target === "property") {
@@ -440,7 +460,8 @@ class Builder {
 
 function toExpression(generated: { readonly code: string; readonly spans: readonly SourceSpan[] },
                       original: ts.Node, source: ts.SourceFile,
-                      context: ts.TransformationContext): ts.Expression {
+                      context: ts.TransformationContext,
+                      runtimeAliases: ReadonlySet<string>, usedAliases: Set<string>): ts.Expression {
   const holder = ts.createSourceFile("__zaakiy_emit.ts", "const __zaakiy_result = " + generated.code + ";",
     ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
   const statement = holder.statements[0];
@@ -454,6 +475,11 @@ function toExpression(generated: { readonly code: string; readonly spans: readon
   // Deep-clone as synthetic nodes: parsed nodes carry offsets into a different file.
   // Reusing those positions makes TS's printer splice incorrect original TSX text.
   const clone = (node: ts.Node): ts.Node => {
+    // Runtime aliases were allocated against every source identifier, so an
+    // identifier match in the generated expression is a compiler-owned use.
+    // Collect them during the existing deep clone, including nested factories,
+    // rather than predicting required helpers from IR node kinds.
+    if (ts.isIdentifier(node) && runtimeAliases.has(node.text)) usedAliases.add(node.text);
     // Copy the TS AST data into a synthetic node without relying on private clone APIs.
     const copy: ts.Node = { ...node };
     ts.setTextRange(copy, { pos: -1, end: -1 });
@@ -490,84 +516,38 @@ export function emitJavaScript(request: CompileRequest, analysis: Analysis,
 
   const { aliases, reserved } = allocateRuntimeAliases(analysis.sourceFile);
   const transformer: ts.TransformerFactory<ts.SourceFile> = context => file => {
-    let loweredJsx = false;
+    const runtimeAliases = new Set(Object.values(aliases));
+    const usedAliases = new Set<string>();
     const visit = (node: ts.Node): ts.Node => {
       if (isJsx(node)) {
         const ir = roots.get(node.getStart(analysis.sourceFile));
         if (ir) {
-          loweredJsx = true;
-          return toExpression(new Builder(aliases, reserved, ir.span).build(ir), node, analysis.sourceFile, context);
+          return toExpression(new Builder(aliases, reserved, ir.span).build(ir), node,
+            analysis.sourceFile, context, runtimeAliases, usedAliases);
         }
       }
       return ts.visitEachChild(node, visit, context);
     };
     const visited = ts.visitEachChild(file, visit, context);
-    if (!loweredJsx) return visited;
-    const containsSlot = (nodes: readonly IRNode[]): boolean => nodes.some(node => {
-      if (node.kind === "SlotOutlet") return true;
-      if (node.kind === "ComponentCall") return Boolean(node.children?.length) ||
-        Boolean(node.slots?.length) || containsSlot(node.children ?? []) ||
-        (node.slots?.some(slot => containsSlot(slot.children)) ?? false);
-      if (node.kind === "StaticElement") return containsSlot(node.children);
-      if (node.kind === "ConditionalBlock") return containsSlot(node.whenTrue) || containsSlot(node.whenFalse);
-      if (node.kind === "KeyedLoop") return containsSlot(node.body);
-      return false;
+    if (usedAliases.size === 0) return visited;
+    // Keep the public ABI and stable module/import ordering intact. Only the
+    // actual helper references emitted after optimization become dependencies.
+    const runtimeModules = [
+      ["@zaakiyjs/dom/compiler", [
+        "createElement", "createText", "setProperty", "setAttribute",
+        "bindText", "bindProperty", "bindAttribute", "bindClass",
+        "listen", "createRegion", "bindConditionalRegion", "bindKeyedRegion",
+        "setStyle", "bindStyle", "bindMountedRef", "createOwnedNativeSlot", "mountOwnedSlot"
+      ]],
+      ["@zaakiyjs/core", ["getOwner", "createOwner", "initializeOwnedComponent"]],
+      ["@zaakiyjs/signals", ["signal"]]
+    ] as const satisfies readonly (readonly [string, readonly (keyof AbiAliases)[]])[];
+    const imports = runtimeModules.flatMap(([moduleName, helpers]) => {
+      const names = helpers
+        .filter(helper => usedAliases.has(aliases[helper]))
+        .map(helper => [helper, aliases[helper]] as const);
+      return names.length ? [runtimeImport(moduleName, names)] : [];
     });
-    const containsRef = (nodes: readonly IRNode[]): boolean => nodes.some(node => {
-      if (node.kind === "PropertyBinding" && node.name === "ref") return true;
-      if (node.kind === "StaticElement") return containsRef(node.children);
-      if (node.kind === "ConditionalBlock") return containsRef(node.whenTrue) || containsRef(node.whenFalse);
-      if (node.kind === "KeyedLoop") return containsRef(node.body);
-      if (node.kind === "ComponentCall") return containsRef(node.children ?? []) ||
-        (node.slots?.some(slot => containsRef(slot.children)) ?? false);
-      return false;
-    });
-    const domBindings: Array<readonly [string, string]> = [
-      ["createElement", aliases.createElement], ["createText", aliases.createText],
-      ["setProperty", aliases.setProperty], ["setAttribute", aliases.setAttribute],
-      ["bindText", aliases.bindText], ["bindProperty", aliases.bindProperty],
-      ["bindAttribute", aliases.bindAttribute], ["bindClass", aliases.bindClass],
-      ["listen", aliases.listen], ["createRegion", aliases.createRegion],
-      ["bindConditionalRegion", aliases.bindConditionalRegion],
-      ["bindKeyedRegion", aliases.bindKeyedRegion]
-    ];
-    const containsStyle = (nodes: readonly IRNode[]): boolean => nodes.some(node => {
-      if (node.kind === "PropertyBinding" && node.target === "style") return true;
-      if (node.kind === "StaticElement") return containsStyle(node.children);
-      if (node.kind === "ConditionalBlock") return containsStyle(node.whenTrue) || containsStyle(node.whenFalse);
-      if (node.kind === "KeyedLoop") return containsStyle(node.body);
-      if (node.kind === "ComponentCall") return containsStyle(node.children ?? []) ||
-        (node.slots?.some(slot => containsStyle(slot.children)) ?? false);
-      return false;
-    });
-    if (containsStyle(optimized.nodes)) {
-      domBindings.push(["setStyle", aliases.setStyle]);
-      domBindings.push(["bindStyle", aliases.bindStyle]);
-    }
-    // Keep old compiled consumers ABI-compatible: only ref-using modules
-    // import the new opt-in helper, never unrelated TSX modules.
-    if (containsRef(optimized.nodes)) {
-      domBindings.push(["bindMountedRef", aliases.bindMountedRef]);
-    }
-    if (containsSlot(optimized.nodes)) {
-      domBindings.push(["createOwnedNativeSlot", aliases.createOwnedNativeSlot]);
-      domBindings.push(["mountOwnedSlot", aliases.mountOwnedSlot]);
-    }
-    const dom = runtimeImport("@zaakiyjs/dom/compiler", domBindings);
-    const needsKeyed = (nodes: readonly IRNode[]): boolean => nodes.some(node => {
-      if (node.kind === "KeyedLoop") return true;
-      if (node.kind === "ComponentCall") return needsKeyed(node.children ?? []) ||
-        (node.slots?.some(slot => needsKeyed(slot.children)) ?? false);
-      if (node.kind === "StaticElement") return needsKeyed(node.children);
-      if (node.kind === "ConditionalBlock") return needsKeyed(node.whenTrue) || needsKeyed(node.whenFalse);
-      return false;
-    });
-    const signalImport = needsKeyed(optimized.nodes)
-      ? [runtimeImport("@zaakiyjs/signals", [["signal", aliases.signal]])] : [];
-    const core = runtimeImport("@zaakiyjs/core", [
-      ["getOwner", aliases.getOwner], ["createOwner", aliases.createOwner],
-      ["initializeOwnedComponent", aliases.initializeOwnedComponent]
-    ]);
     const statements = [...visited.statements];
     let afterDependencies = 0;
     for (let index = 0; index < statements.length; index++) {
@@ -576,7 +556,7 @@ export function emitJavaScript(request: CompileRequest, analysis: Analysis,
           (ts.isExportDeclaration(item) && item.moduleSpecifier))) afterDependencies = index + 1;
     }
     return ts.factory.updateSourceFile(visited, [
-      ...statements.slice(0, afterDependencies), dom, core, ...signalImport,
+      ...statements.slice(0, afterDependencies), ...imports,
       ...statements.slice(afterDependencies)
     ]);
   };
