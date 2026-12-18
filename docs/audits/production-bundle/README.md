@@ -149,3 +149,44 @@ The generated style compaction test on 101 utility tokens reduces 20,758 raw byt
 Suggested order: clear dependency advisory and compiler certification first; land independent CSS/report work only when gates pass; advance static template compiler specialization and app-independent runtime profiling; design route CSS/metadata splitting and optional framework configuration; rerun full browser, SSR/hydration, memory, reproducibility, security, benchmark and Lighthouse suites. The portfolio target remains a combined framework/application goal; these draft changes do not meet it. Do not merge failing PRs, publish npm packages, or write to production portfolio.
 
 The security audit surfaced the pre-existing Vite 6.4.5 advisory [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7); this must be resolved and independently re-certified before release.
+
+## Phase 2 — completed implementation slices and refreshed evidence (2026-12-18)
+
+The follow-up implementation extends the prior candidate, with separate reviewable branches. All measurements below are local candidate evidence, not release certification.
+
+| Workstream | PR | Implemented and locally tested |
+|---|---|---|
+| CSS | #115 | Standalone entry CSS ownership and conservative complete-runtime-class-coverage extraction; no automatic SPA cascade reordering |
+| Compiler | #116 | Repeated static DOM/SVG leaf factories, safe bounded primitive folding; actual browser evidence and exact reviewed B8 compiler hash pairs |
+| Vite/CLI | #117 | Explicit route dependency closure, typed opt-in production configuration, shared route assets, duplicate installation roots, chunk budgets, validated schema v2 |
+| Security | #119 | Vite 6.4.6 upgrade, stale native dependency index correction; all 15 workflow runs passed at the reviewed head |
+| Router | #120 | Explicit module-only, intent-triggered prefetch, correct ancestor layout retention, stale and failed navigation cleanup |
+| Runtime | #121 | Lazy cold signal allocation, non-allocating inherited context lookup, owner binding cleanup fix |
+| SSR | #122 | Opt-in manual, idle, visibility, interaction prewarm, current-route/owner cancellation and safe owned-boundary adoption; CSP-compliant native acceptance polling |
+
+### Updated consumer measurements
+
+| Variant | JS raw bytes | JS gzip | JS Brotli | CSS raw | CSS gzip | Combined initial gzip |
+|---|---:|---:|---:|---:|---:|---:|
+| Original pinned beta | 620690 | 164326 | 122493 | 33382 | 7173 | 171499 |
+| Phase 2 framework only | 598520 | 160976 | 120169 | 33382 | 7173 | 168149 |
+| Phase 2 framework + scratch lazy home | 463564 | 127961 | 98447 | 33382 | 7173 | 135134 |
+
+Compared to original, unchanged-app JavaScript saves 22,170 raw bytes (3.57%) and 3,350 gzip bytes (2.04%). The combined experiment saves 157,126 raw JS bytes (25.32%) and 36,365 combined gzip bytes (21.20%). Total lazy emitted JS is 602,967 raw / 168,604 gzip / 131,630 Brotli; total combined gzip is 175,777 B. CSS is unchanged because it is app-owned. This is deferral, not total-byte elimination. Both consumer scenarios passed typecheck, 13 application tests, full build and 122 prerendered-route SEO validation; no production portfolio changes. The target 150 kB initial JS and 55 kB combined gzip remains unmet.
+
+Reproduce the earlier procedure with the final compiler, styles, core, dom and signals distribution overlays; exact JS artifact SHA-256 values are in `phase2-artifact-sha256.json`. The consumer retains the pinned Vite 6.4.5 lock for comparison rather than claiming its application has received the separate security upgrade. Local source-map estimates and route metrics are included alongside earlier baselines.
+
+### Measured targeted fixtures
+
+- Compiler: 30 repeated SVG paths 891→590 B gzip; pinned portfolio FigmaIllustrations isolated output 7454→7319 B gzip. Fixture-specific, not additive application savings.
+- Runtime: alternating local Node retained-heap measurements: 250k cold signals −70.37%; 150k inherited context scopes −56.93%. Runtime code changes slightly increase independent minified gzip output; not a network benchmark.
+- Standalone CSS: 97-token generated fixture 1800 B gzip combined vs 1546 B for catalog and 1332 B for product. Separate document stylesheets only, not incremental SPA output.
+- Original six feature-bundle gzip gates passed unchanged: static 3019 B, reactive 4945 B, forms 10232 B, store 5615 B, motion 3768 B, router 9862 B shell + 242 B lazy module. Explicit router route report equals independent emitted closure; the shell 10000 B and total 10300 B limits remain enforced.
+- Existing H4 compiler-backed clean hydration reference emitted 33336 raw / 11584 gzip / 10339 Brotli client bytes, with compact-v3 flat capability and 100/1000/10000 row prerender cases. This H4 script uses gzip level 9; other bundle measurements use zlib defaults. New optional deferred-flat SSR fixture exceeds 12 KiB gzip and is not the eager reference.
+- Local package checks: compiler 119 tests, runtime 229, router 38, styles 30, Vite 55, CLI 38 passed plus one existing opt-in skip, SSR 116 with final targeted ownership/scheduling rerun 24 tests; suites overlap and should not be summed as unique tests. Site validation: 35 pages, 103 fenced examples.
+
+### Certification and scope
+
+The repository's existing gates remain in force. The B8 compiler comparison now requires exact pinned reviewed fixture/old/new hash pairs for intentional codegen deltas and continues checking deterministic outputs, CSS/HTML/manifest and native behavioral evidence. Arbitrary hash changes fail. Security correction had 15/15 workflow passes; independent branches based on old main still have the old dependency. Final integration testing is required before merging; native browser CSP and release intent corrections were made in subsequent commits.
+
+Not implemented as unsafe automatic transformations: global utility CSS splitting inside one SPA without a cascade contract, arbitrary critical CSS pruning, automatic dynamic import rewriting, speculative route data loading, generic SSR of arbitrary TSX, event replay, automatic island discovery, or opaque whole-network/Lighthouse guarantees. These require explicit application or protocol design, not flags that silently change behavior. The portfolio content/SEO graph remains the primary outstanding size driver; separate authorization is required to change its production repository. No publication or merge is authorized by this report.

@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "notes": "Actual standalone Vite assets; CSS total includes global utility stylesheet. Independent feature fixtures are not equal workloads or browser performance claims. SSR is measured separately by the actual H4 compiler-backed hydration reference and clean app build.",
+  "results": [
+    {
+      "scenario": "static",
+      "initialJS": {
+        "rawBytes": 8058,
+        "gzipBytes": 3019,
+        "brotliBytes": 2663
+      },
+      "asyncJS": {
+        "rawBytes": 0,
+        "gzipBytes": 0,
+        "brotliBytes": 0
+      },
+      "totalJS": {
+        "rawBytes": 8058,
+        "gzipBytes": 3019,
+        "brotliBytes": 2663
+      },
+      "totalCSS": {
+        "rawBytes": 1651,
+        "gzipBytes": 631,
+        "brotliBytes": 547
+      },
+      "chunks": [
+        {
+          "name": "assets/index-CrX51yBj.js",
+          "initial": true,
+          "rawBytes": 8058,
+          "gzipBytes": 3019,
+          "brotliBytes": 2663
+        }
+      ]
+    },
+    {
+      "scenario": "reactive",
+      "initialJS": {
+        "rawBytes": 14348,
+        "gzipBytes": 4945,
+        "brotliBytes": 4405
+      },
+      "asyncJS": {
+        "rawBytes": 0,
+        "gzipBytes": 0,
+        "brotliBytes": 0
+      },
+      "totalJS": {
+        "rawBytes": 14348,
+        "gzipBytes": 4945,
+        "brotliBytes": 4405
+      },
+      "totalCSS": {
+        "rawBytes": 1651,
+        "gzipBytes": 631,
+        "brotliBytes": 547
+      },
+      "chunks": [
+        {
+          "name": "assets/index-DmZ5QWZ1.js",
+          "initial": true,
+          "rawBytes": 14348,
+          "gzipBytes": 4945,
+          "brotliBytes": 4405
+        }
+      ]
+    },
+    {
+      "scenario": "forms",
+      "initialJS": {
+        "rawBytes": 31120,
+        "gzipBytes": 10232,
+        "brotliBytes": 9221
+      },
+      "asyncJS": {
+        "rawBytes": 0,
+        "gzipBytes": 0,
+        "brotliBytes": 0
+      },
+      "totalJS": {
+        "rawBytes": 31120,
+        "gzipBytes": 10232,
+        "brotliBytes": 9221
+      },
+      "totalCSS": {
+        "rawBytes": 1604,
+        "gzipBytes": 603,
+        "brotliBytes": 519
+      },
+      "chunks": [
+        {
+          "name": "assets/index-B92PJhrk.js",
+          "initial": true,
+          "rawBytes": 31120,
+          "gzipBytes": 10232,
+          "brotliBytes": 9221
+        }
+      ]
+    },
+    {
+      "scenario": "store",
+      "initialJS": {
+        "rawBytes": 16898,
+        "gzipBytes": 5615,
+        "brotliBytes": 5043
+      },
+      "asyncJS": {
+        "rawBytes": 0,
+        "gzipBytes": 0,
+        "brotliBytes": 0
+      },
+      "totalJS": {
+        "rawBytes": 16898,
+        "gzipBytes": 5615,
+        "brotliBytes": 5043
+      },
+      "totalCSS": {
+        "rawBytes": 1604,
+        "gzipBytes": 603,
+        "brotliBytes": 519
+      },
+      "chunks": [
+        {
+          "name": "assets/index-klpp-8rS.js",
+          "initial": true,
+          "rawBytes": 16898,
+          "gzipBytes": 5615,
+          "brotliBytes": 5043
+        }
+      ]
+    },
+    {
+      "scenario": "motion",
+      "initialJS": {
+        "rawBytes": 10540,
+        "gzipBytes": 3768,
+        "brotliBytes": 3349
+      },
+      "asyncJS": {
+        "rawBytes": 0,
+        "gzipBytes": 0,
+        "brotliBytes": 0
+      },
+      "totalJS": {
+        "rawBytes": 10540,
+        "gzipBytes": 3768,
+        "brotliBytes": 3349
+      },
+      "totalCSS": {
+        "rawBytes": 1604,
+        "gzipBytes": 603,
+        "brotliBytes": 519
+      },
+      "chunks": [
+        {
+          "name": "assets/index-C9V82aQ-.js",
+          "initial": true,
+          "rawBytes": 10540,
+          "gzipBytes": 3768,
+          "brotliBytes": 3349
+        }
+      ]
+    },
+    {
+      "scenario": "router",
+      "initialJS": {
+        "rawBytes": 28950,
+        "gzipBytes": 9862,
+        "brotliBytes": 8884
+      },
+      "asyncJS": {
+        "rawBytes": 295,
+        "gzipBytes": 242,
+        "brotliBytes": 205
+      },
+      "totalJS": {
+        "rawBytes": 29245,
+        "gzipBytes": 10104,
+        "brotliBytes": 9089
+      },
+      "totalCSS": {
+        "rawBytes": 1623,
+        "gzipBytes": 616,
+        "brotliBytes": 530
+      },
+      "chunks": [
+        {
+          "name": "assets/index-CC58Aj1n.js",
+          "initial": true,
+          "rawBytes": 28950,
+          "gzipBytes": 9862,
+          "brotliBytes": 8884
+        },
+        {
+          "name": "assets/Lazy-BcrrhGE9.js",
+          "initial": false,
+          "rawBytes": 295,
+          "gzipBytes": 242,
+          "brotliBytes": 205
+        }
+      ]
+    }
+  ]
+}
