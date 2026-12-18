@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
-import { runInNewContext } from "node:vm";
+import { runInNewContext, Script } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { compile, optimizeIR, parseToIR, validateIR } from "../src/index.js";
 
@@ -233,6 +233,31 @@ describe("conservative literal attribute emission", () => {
     expect(elements[0]?.attributes).toEqual({
       title: "literal", "data-null": null, "data-dynamic": "dynamic", "data-false": "false"
     });
+  });
+});
+
+describe("generated JSX comment and token provenance", () => {
+  it("does not leak unrelated source comments into generated arrow tokens", () => {
+    // The padding places a source comment at the synthetic positions of
+    // generated keyed-loop parameters and => tokens. These positions refer
+    // to a separate parsed source and must never index the original TSX.
+    const source = [
+      'const rows = [{id: 1}];',
+      'function App(){return <ul class="a">',
+      ' {rows.map(row => <li key={row.id}>{row.id}</li>)}',
+      '</ul>;}',
+      'function Other(){',
+      " ".repeat(302),
+      ' // Keep this comment outside generated JSX',
+      ' const next = 2; return next;',
+      '}'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(() => new Script(code.replace(/^import .*$/gm, ""))).not.toThrow();
+    expect(code.match(/Keep this comment outside generated JSX/g)).toHaveLength(1);
+    expect(code).toMatch(/\/\/ Keep this comment outside generated JSX\s+const next = 2/);
   });
 });
 

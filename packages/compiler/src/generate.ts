@@ -474,6 +474,8 @@ function toExpression(generated: { readonly code: string; readonly spans: readon
   }
   // Deep-clone as synthetic nodes: parsed nodes carry offsets into a different file.
   // Reusing those positions makes TS's printer splice incorrect original TSX text.
+  // visitEachChild skips token visitors unless explicit, and visitNodes retains
+  // a NodeArray's original range (even an empty parameter list). Reset both.
   const clone = (node: ts.Node): ts.Node => {
     // Runtime aliases were allocated against every source identifier, so an
     // identifier match in the generated expression is a compiler-owned use.
@@ -483,7 +485,12 @@ function toExpression(generated: { readonly code: string; readonly spans: readon
     // Copy the TS AST data into a synthetic node without relying on private clone APIs.
     const copy: ts.Node = { ...node };
     ts.setTextRange(copy, { pos: -1, end: -1 });
-    return ts.visitEachChild(copy, clone, context);
+    ts.forEachChild(copy, () => undefined, nodes => {
+      // This is the disposable scratch AST's array, never the user's AST.
+      ts.setTextRange(nodes, { pos: -1, end: -1 });
+      return undefined;
+    });
+    return ts.visitEachChild(copy, clone, context, undefined, clone)!;
   };
   const output = ts.visitNode(declaration.initializer, clone) as ts.Expression;
   // Attach source ranges to individual generated statements, not just the
