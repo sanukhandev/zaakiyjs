@@ -10,7 +10,7 @@ function closure(files){
   for(const f of files)visit(f);
   return [...found].map(f=>assets[f]);
 }
-const scenarios={Home:[entry.file],...Object.fromEntries([...new Set(entry.dynamicImports||[])].map(x=>[x.match(/assets\/([^/]+)-[a-zA-Z0-9_\-]+\.js$/)?.[1]??x,[entry.file,x]]))};
+const scenarios={Home:[entry.file],...Object.fromEntries([...new Set(entry.dynamicImports||[])].map(x=>[x.match(/assets\/([^/]+)-[a-zA-Z0-9_-]+\.js$/)?.[1]??x,[entry.file,x]]))};
 const routeMetrics=Object.fromEntries(Object.entries(scenarios).map(([name,files])=>{const reachable=closure([...files,...css.filter(s=>s.file.endsWith("/zaakiy-styles.css")).map(x=>x.file)]);return [name,{javascript:sum(reachable.filter(x=>x.file.endsWith(".js"))),css:sum(reachable.filter(x=>x.file.endsWith(".css"))),combined:sum(reachable),files:reachable.map(x=>x.file)}]}));
 const total={javascript:sum(report.files.filter(x=>x.file.endsWith(".js"))),css:sum(css),combined:sum(report.files)};
 console.log(JSON.stringify({routeMetrics,total},null,2));

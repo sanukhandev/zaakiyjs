@@ -33,17 +33,16 @@ for (const {file,code,map} of chunkData){
  const lines = code.split('\n');
  const segments=decode(map.mappings);
  const grouped=new Map();
- let unmapped='';
  let mapped=0;
  let total=0;
  for(let i=0;i<lines.length;i++){
   const line=lines[i]; const items=segments[i]||[];
-  if(!items.length){unmapped+=line;total+=bytes(line);continue;}
-  if(items[0][0]>0){unmapped+=line.slice(0,items[0][0]);total+=bytes(line.slice(0,items[0][0]));}
+  if(!items.length){total+=bytes(line);continue;}
+  if(items[0][0]>0){total+=bytes(line.slice(0,items[0][0]));}
   for(let k=0;k<items.length;k++){
    const [start,source]=items[k], end=items[k+1]?.[0] ?? line.length;
    const text=line.slice(start,end); total+=bytes(text);
-   if(source===undefined){unmapped+=text;continue;}
+   if(source===undefined){continue;}
    const sourceId=map.sources[source];
    grouped.set(sourceId,(grouped.get(sourceId)||'')+text);
    mapped+=bytes(text);
