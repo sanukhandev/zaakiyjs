@@ -130,6 +130,55 @@ def run(dist: Path, output: Path):
                             )
                     finally:
                         h4.close()
+                    # Real, separately bundled progressive activation with a
+                    # current route, native pointer and visibility triggers.
+                    deferred = browser.new_page(viewport={"width": 1200, "height": 800})
+                    deferred_errors = []
+                    deferred.on("pageerror", lambda error: deferred_errors.append(str(error)))
+                    try:
+                        deferred.goto(
+                            f"http://127.0.0.1:{server.server_port}/deferred.html",
+                            wait_until="load", timeout=60000
+                        )
+                        deferred.wait_for_function("window.__zaakiyDeferred?.ready", timeout=20000)
+                        def deferred_snapshot():
+                            return deferred.evaluate("""() => {
+                              const r=window.__zaakiyDeferred;
+                              return {state:r.state,initialized:r.initialized,released:r.released,
+                                clicks:r.clicks,mutations:r.mutations,identity:r.identity,
+                                focus:r.focus,error:r.error};
+                            }""")
+                        pending = deferred_snapshot()
+                        if pending != {"state": "pending", "initialized": 0, "released": 0,
+                                       "clicks": 0, "mutations": 0, "identity": True,
+                                       "focus": True, "error": None}:
+                            raise AssertionError(f"{name}: deferred work attached before trigger: {pending}")
+                        deferred.locator("button").first.hover()
+                        deferred.wait_for_function("window.__zaakiyDeferred.state==='hydrated'", timeout=20000)
+                        adopted = deferred_snapshot()
+                        if adopted != {"state": "hydrated", "initialized": 1, "released": 0,
+                                       "clicks": 0, "mutations": 0, "identity": True,
+                                       "focus": True, "error": None}:
+                            raise AssertionError(f"{name}: deferred adoption changed SSR DOM: {adopted}")
+                        deferred.locator("button").first.click()
+                        if deferred_snapshot()["clicks"] != 1:
+                            raise AssertionError(f"{name}: deferred interaction not attached")
+                        deferred.evaluate("window.__zaakiyDeferred.supersede()")
+                        deferred.locator("button").first.click()
+                        canceled = deferred_snapshot()
+                        if canceled["state"] != "disposed" or canceled["clicks"] != 1 or canceled["released"] != 1:
+                            raise AssertionError(f"{name}: deferred route cancellation leaked: {canceled}")
+                        deferred.evaluate("window.__zaakiyDeferred.armVisible()")
+                        deferred.wait_for_function("window.__zaakiyDeferred.state==='hydrated'", timeout=20000)
+                        deferred.locator("button").first.click()
+                        deferred.evaluate("window.__zaakiyDeferred.dispose()")
+                        final = deferred_snapshot()
+                        if (deferred_errors or final["error"] or final["state"] != "disposed" or
+                            final["initialized"] != 2 or final["released"] != 2 or final["clicks"] != 2 or
+                            final["mutations"] != 0 or not final["identity"]):
+                            raise AssertionError(f"{name}: deferred visibility/cleanup failed: {deferred_errors}, {final}")
+                    finally:
+                        deferred.close()
                     report["browsers"].append({
                         "engine": name, "adoptionMs": before["adoptionMs"],
                         "p50Ms": before["p50Ms"], "p95Ms": before["p95Ms"],
@@ -137,6 +186,7 @@ def run(dist: Path, output: Path):
                         "warmups": 2, "mutations": 0,
                         "existingNodesPreserved": True, "listenerCleanup": True,
                         "h4RegionHydration": True,
+                        "deferredHydration": True,
                         "h4Diagnostic": h4_stats
                     })
                     page.close()

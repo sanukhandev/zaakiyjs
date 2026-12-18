@@ -3,12 +3,12 @@
  * Call only after application trust/manifest and route checks have succeeded.
  * Never parses HTML or replaces an ancestor of the verified boundary.
  */
-import { createOwner, disposeOwner, initializeOwnedComponent, mountOwner } from "@zaakiyjs/core";
+import { createOwner, disposeOwner, initializeOwnedComponent, mountOwner, onCleanup } from "@zaakiyjs/core";
 import type { OwnerScope } from "@zaakiyjs/core";
 
 const HEX = /^[a-f0-9]{32}$/;
 const DIGEST = /^[a-f0-9]{64}$/;
-const adopted = new WeakSet<Comment>();
+const adopted = new WeakMap<Comment, OwnerScope>();
 export interface OwnedHydrationBoundary {
   readonly start: Comment;
   readonly end: Comment;
@@ -73,28 +73,51 @@ export function hydrateOwnedBoundary(options: OwnedBoundaryHydrationOptions): Ow
   validate(boundary);
   if (adopted.has(boundary.start)) throw new Error("Hydration region already adopted");
   if (signal?.aborted) throw new Error("Hydration boundary navigation aborted");
+  const parent = boundary.start.parentNode!;
+  const doc = boundary.start.ownerDocument;
   const old = between(boundary.start, boundary.end);
   const isMatch = options.matches(old);
   if (signal?.aborted) throw new Error("Hydration boundary navigation aborted");
   if (!isMatch && typeof options.recover !== "function")
     throw new TypeError("Hydration mismatch: owned region abort");
-  const parent = boundary.start.parentNode!;
-  const doc = boundary.start.ownerDocument;
   const replacements = isMatch ? [] : prepared(options.recover!(), doc, boundary.start, boundary.end);
   if (signal?.aborted) throw new Error("Hydration boundary navigation aborted");
+  // Trusted match/recovery callbacks can reenter application code. The marker
+  // range must still be the one we inspected, and must not have been claimed.
+  validate(boundary);
+  if (adopted.has(boundary.start)) throw new Error("Hydration region already adopted");
+  const current = between(boundary.start, boundary.end);
+  if (boundary.start.parentNode !== parent || current.length !== old.length ||
+      current.some((node, index) => node !== old[index]))
+    throw new TypeError("Hydration boundary changed during preflight");
   const owner = createOwner(options.parentOwner);
   let replaced = false;
   let closed = false;
+  const releaseReservation = () => {
+    // A parent cleanup may synchronously claim this boundary for another
+    // owner. An old handle must not remove that new owner's reservation.
+    if (adopted.get(boundary.start) === owner) adopted.delete(boundary.start);
+  };
   const cleanup = () => {
     if (closed) return;
     closed = true;
     signal?.removeEventListener("abort", cleanup);
-    try { disposeOwner(owner); } finally { adopted.delete(boundary.start); }
+    try { disposeOwner(owner); } finally { releaseReservation(); }
   };
-  adopted.add(boundary.start);
+  adopted.set(boundary.start, owner);
   try {
     // Prepares owner bindings first. Factory failures cannot mutate SSR markup.
-    initializeOwnedComponent(owner, () => options.attach(owner, isMatch ? old : replacements));
+    initializeOwnedComponent(owner, () => {
+      // Parent-driven disposal does not call this handle's dispose method.
+      // Release the reservation and navigation listener from the actual owner.
+      onCleanup(() => {
+        closed = true;
+        signal?.removeEventListener("abort", cleanup);
+        releaseReservation();
+      });
+      options.attach(owner, isMatch ? old : replacements);
+    });
+    if (owner.disposed || signal?.aborted) throw new Error("Hydration boundary navigation aborted");
     if (!isMatch) {
       const fragment = doc.createDocumentFragment();
       for (const node of replacements) fragment.appendChild(node);
@@ -104,8 +127,8 @@ export function hydrateOwnedBoundary(options: OwnedBoundaryHydrationOptions): Ow
     }
     if (signal?.aborted) throw new Error("Hydration boundary navigation aborted");
     mountOwner(owner);
+    if (owner.disposed || signal?.aborted) throw new Error("Hydration boundary navigation aborted");
     signal?.addEventListener("abort", cleanup, { once: true });
-    if (signal?.aborted) cleanup();
   } catch (error) {
     if (replaced) {
       for (const node of replacements) node.parentNode?.removeChild(node);

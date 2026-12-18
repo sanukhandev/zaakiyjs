@@ -27,3 +27,7 @@ export type { HydrationStateInitializer } from "./hydrate-region-state.js";
 
 export { hydrateRegionPageRecoverBoundary } from "./hydrate-region-recovery.js";
 export type { RegionRecoveryOptions } from "./hydrate-region-recovery.js";
+
+export { deferOwnedBoundaryHydration, deferRouteHydration } from "./hydration-deferred.js";
+export type { HydrationTrigger, DeferredHydrationOptions, DeferredHydrationState,
+  DeferredHydrationHandle, DeferredRouteHydrationOptions } from "./hydration-deferred.js";
