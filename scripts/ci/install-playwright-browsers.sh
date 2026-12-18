@@ -67,7 +67,22 @@ PY
 if [ -f "$HOME/.cache/ms-playwright/webkit-2370/minibrowser-wpe/bin/MiniBrowser" ] && \
    ldd "$HOME/.cache/ms-playwright/webkit-2370/minibrowser-wpe/bin/MiniBrowser" 2>/dev/null | grep -q 'libevent-2.1.so.7 => not found'; then
   echo "WebKit requires libevent-2.1.so.7 on Ubuntu 24.04; installing pinned OS library" >&2
-  timeout --signal=TERM --kill-after=10s 120s sudo apt-get install -y --no-install-recommends libevent-2.1-7t64
+  # The runner's preloaded apt indexes can reference superseded patch builds.
+  # Refresh only when a native prerequisite is missing; retain bounded retries
+  # and fail closed rather than skipping WebKit after a mirror 404.
+  installed=0
+  for attempt in 1 2; do
+    if timeout --signal=TERM --kill-after=10s 120s sudo apt-get -o Acquire::Retries=2 -o APT::Update::Error-Mode=any update &&
+       timeout --signal=TERM --kill-after=10s 120s sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends libevent-2.1-7t64; then
+      installed=1
+      break
+    fi
+    echo "Native prerequisite installation failed (attempt ${attempt}/2)" >&2
+  done
+  if [ "$installed" -ne 1 ]; then
+    echo "ERROR: WebKit native prerequisite unavailable after refreshing indexes" >&2
+    exit 1
+  fi
 fi
 for engine in chromium firefox webkit; do
   if probe "$engine"; then
