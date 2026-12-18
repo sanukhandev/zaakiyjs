@@ -85,3 +85,32 @@ test("rejects incomplete instrumentation and forged byte accounting",()=>{
     assert.throws(()=>validateComparison(a,b,"reviewed-runtime-delta"));
   }
 });
+
+test("reviewed codegen mode requires exact fixture and compiler hash pairs and all existing browser/asset checks",()=>{
+  const a=report("assets/index-aaa.js","old");
+  const b=report("assets/index-bbb.js","new compiler");
+  for(const scenario of b.scenarios){
+    for(const profile of scenario.profiles)
+      profile.compiled[0].sha256=digest("new compiled"+scenario.modules);
+    scenario.compilerSha256=digest(JSON.stringify(scenario.profiles[0].compiled));
+  }
+  const approval={schemaVersion:1,reason:"reviewed fixture delta",scenarios:a.scenarios.map((x,i)=>({
+    modules:x.modules,fixtureSha256:x.fixtureSha256,frozenCompilerSha256:x.compilerSha256,candidateCompilerSha256:b.scenarios[i].compilerSha256
+  }))};
+  assert.throws(()=>validateComparison(a,b,"reviewed-codegen-delta"),/explicit reviewed/);
+  assert.throws(()=>validateComparison(a,b,"reviewed-runtime-delta",approval),/Unexpected/);
+  assert.throws(()=>validateComparison(a,b,"reviewed-runtime-delta"),/compilerSha256 differs/);
+  assert.equal(validateComparison(a,b,"reviewed-codegen-delta",approval).filter(x=>x.codegenDeltaReviewed).length,3);
+  const wrong=clone(approval);wrong.scenarios[1].candidateCompilerSha256=digest("unreviewed");
+  assert.throws(()=>validateComparison(a,b,"reviewed-codegen-delta",wrong),/without exact reviewed/);
+  const wrongFixture=clone(approval);wrongFixture.scenarios[1].fixtureSha256=digest("wrong fixture");
+  assert.throws(()=>validateComparison(a,b,"reviewed-codegen-delta",wrongFixture),/without exact reviewed/);
+  const duplicate=clone(approval);duplicate.scenarios[1]=duplicate.scenarios[0];
+  assert.throws(()=>validateComparison(a,b,"reviewed-codegen-delta",duplicate),/Invalid B8 reviewed/);
+  const badBehavior=clone(b);
+  badBehavior.scenarios[0].browser.evidence.styles[0]="block";
+  badBehavior.scenarios[0].browser.sha256=digest(JSON.stringify(badBehavior.scenarios[0].browser.evidence));
+  assert.throws(()=>validateComparison(a,badBehavior,"reviewed-codegen-delta",approval),/native behavior differs/);
+  const cssChange=clone(b);cssChange.scenarios[0].production.cssSha256=digest("other");
+  assert.throws(()=>validateComparison(a,cssChange,"reviewed-codegen-delta",approval));
+});

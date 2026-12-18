@@ -236,6 +236,135 @@ describe("conservative literal attribute emission", () => {
   });
 });
 
+describe("repeated literal native construction specialization", () => {
+  const paths = (count: number): string => Array.from({ length: count }, (_, index) =>
+    `<path d="M${index} 0 L${index} 10" fill="none" stroke="red" />`).join("");
+
+  it("shares construction code, not nodes, with one validating sink call per original attribute", () => {
+    const source = `function App(){return <svg>${paths(8)}<path d="separate" fill="none" /></svg>;}`;
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code.match(/const __z_static_leaf_\d+ =/g)).toHaveLength(1);
+    expect(code.match(/= __z_static_leaf_\d+\(/g)).toHaveLength(8);
+    expect(code.match(/__zCreateElement\("path", "svg"\)/g)).toHaveLength(2);
+    expect(result.irVersion).toBe(1);
+    expect(compile({ fileName, source })).toEqual(result);
+    const { root, elements } = execute(source, "App");
+    const children = elements.filter(element => element.tag === "path");
+    expect(children).toHaveLength(9);
+    expect(new Set(children).size).toBe(9);
+    expect("children" in root && root.children).toEqual(children);
+    expect(children.every(child => child.namespace === "svg")).toBe(true);
+    for (let index = 0; index < 8; index++) {
+      expect(children[index]?.attributes).toEqual({
+        d: `M${index} 0 L${index} 10`, fill: "none", stroke: "red"
+      });
+    }
+  });
+
+  it("retains order, exactly-once coercion, null removal and property literals", () => {
+    const source = [
+      'declare function record(value: unknown): string;',
+      'function App(){const String = record;',
+      'return <main>',
+      ...Array.from({ length: 8 }, (_, index) =>
+        `<input title="item${index}" data-null={null} data-active={false} value={${index}} />`),
+      '</main>; }'
+    ].join("");
+    const calls: unknown[] = [];
+    const { elements } = execute(source, "App", { record: (value: unknown) => {
+      calls.push(value); return String(value);
+    } });
+    expect(calls).toEqual(Array.from({ length: 8 }, (_, index) => ["item" + index, false]).flat());
+    expect(elements.slice(1).map(element => element.properties.value)).toEqual([0,1,2,3,4,5,6,7]);
+    expect(elements.slice(1).every(element => element.attributes["data-null"] === null)).toBe(true);
+    const code = compile({ fileName, source }).js[0]!.code;
+    expect(code.match(/const __z_static_leaf_\d+ =/g)).toHaveLength(1);
+    expect(code).not.toContain("innerHTML");
+    expect(code).not.toContain("cloneNode");
+  });
+
+  it("avoids small, event, dynamic, reactive, ref and mixed sink-order shapes", () => {
+    const sparse = compile({ fileName, source: `function App(){return <svg>${paths(7)}</svg>;}` });
+    expect(sparse.js[0]?.code).not.toContain("__z_static_leaf_");
+    const repeated = Array.from({ length: 8 }, () =>
+      '<button title="label" aria-label="button" onClick={() => {}}>Text</button>' +
+      '<input title="label" value={value.value} />' +
+      '<input title="label" ref={(_node: HTMLInputElement | null) => {}} />' +
+      '<input title={read()} data-kind="dynamic" />').join("");
+    const dynamic = compile({ fileName, source: [
+      signalDecl, 'declare function read(): string;',
+      `function App(){const value=signal("test");return <main>${repeated}</main>;}`
+    ].join("\n") });
+    expect(dynamic.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    expect(dynamic.js[0]?.code).not.toContain("__z_static_leaf_");
+    expect(dynamic.js[0]?.code.match(/__zBindMountedRef\(/g)).toHaveLength(8);
+    expect(dynamic.js[0]?.code.match(/__zListen\(/g)).toHaveLength(8);
+    expect(dynamic.js[0]?.code.match(/__zBindProperty\(/g)).toHaveLength(8);
+  });
+
+  it("specializes isolated dynamic branches without hoisting allocation outside the branch", () => {
+    const source = [
+      signalDecl,
+      `function App(){const visible=signal(false);return <main>{visible.value ? <svg>${paths(8)}</svg> : <p>Off</p>}</main>;}`
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code.match(/const __z_static_leaf_\d+ =/g)).toHaveLength(1);
+    expect(code.indexOf("const __z_static_leaf_")).toBeGreaterThan(code.indexOf("__zBindConditionalRegion("));
+    expect(new Script(code.replace(/^import .*$/gm, ""))).toBeDefined();
+  });
+});
+
+describe("bounded primitive constant folding", () => {
+  it("simplifies finite arithmetic and parentheses while retaining observable String coercion", () => {
+    const source = [
+      'declare function record(value: unknown): string;',
+      'function App(){const String = record;',
+      'return <main data-power={(2+3)*4} data-bool={!0} data-zero={-(0)} data-string={("a"+"b")}>',
+      '<input value={(0x10+1)} />{(12/4)}{(!true)}{(null)}{-(0)}</main>; }'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code).not.toContain("__z_value_");
+    expect(code).toContain('String(20)');
+    expect(code).toContain('String(-0)');
+    expect(code).toMatch(/__zSetProperty\(\w+, "value", 17\)/);
+    const calls: unknown[] = [];
+    const { root, elements } = execute(source, "App", { record: (value: unknown) => {
+      calls.push(value); return String(value);
+    } });
+    expect(calls).toEqual([20, true, -0, "ab", 3, -0]);
+    expect(Object.is(calls[2], -0)).toBe(true);
+    expect(Object.is(calls[5], -0)).toBe(true);
+    expect(elements[1]?.properties.value).toBe(17);
+    expect(allText(root)).toBe("\n30");
+  });
+
+  it("does not evaluate calls, object conversion or non-finite arithmetic", () => {
+    const source = [
+      'declare function record(value: string): number;',
+      'function App(){return <main data-value={record("called")+1} data-ratio={1/0}>{record("text")}{0/0}</main>; }'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code).toContain('record("called") + 1');
+    expect(code).toContain("1 / 0");
+    expect(code).toContain("0 / 0");
+    const calls: string[] = [];
+    const { root, elements } = execute(source, "App", { record: (value: string) => {
+      calls.push(value); return 4;
+    } });
+    expect(calls).toEqual(["called","text"]);
+    expect(elements[0]?.attributes).toEqual({ "data-value": "5", "data-ratio": "Infinity" });
+    expect(allText(root)).toBe("4NaN");
+  });
+});
+
 describe("generated JSX comment and token provenance", () => {
   it("does not leak unrelated source comments into generated arrow tokens", () => {
     // The padding places a source comment at the synthetic positions of
