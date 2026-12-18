@@ -147,7 +147,11 @@ function runTracked<T>(observer: Observer, evaluate: () => T): T {
       observer.dependencies = seen;
       if (observer instanceof EffectNode) observer.rememberComputedValues(frame.computedValues);
       if (observer instanceof ComputedNode) {
-        observer.revisions = new Map([...seen].map((source) => [source, source.revision()]));
+        // Avoid allocating a copy of the dependency set and a temporary
+        // tuple for every source on each successful computed evaluation.
+        const revisions = new Map<Source, number>();
+        for (const source of seen) revisions.set(source, source.revision());
+        observer.revisions = revisions;
       }
     } else {
       // On failure keep known and partial dependencies for possible recovery.
@@ -159,7 +163,9 @@ function runTracked<T>(observer: Observer, evaluate: () => T): T {
 class SignalNode<T> implements WritableSignal<T> {
   private current: T;
   private version = 0;
-  readonly observers = new Set<Observer>();
+  private observerSet: Set<Observer> | undefined;
+  /** Private diagnostics used by leak tests; no allocation on ordinary cold reads. */
+  get observers(): ReadonlySet<Observer> { return this.observerSet ??= new Set(); }
   constructor(initial: T, private readonly equals: Equality<T>) { this.current = initial; }
   get value(): T { observe(this as SignalNode<unknown>); return this.current; }
   set value(next: T) {
@@ -169,12 +175,12 @@ class SignalNode<T> implements WritableSignal<T> {
     if (this.equals(this.current, next)) return;
     this.current = next;
     this.version++;
-    invalidateObservers(this.observers);
+    if (this.observerSet) invalidateObservers(this.observerSet);
   }
   peek(): T { return this.current; }
   revision(): number { return this.version; }
-  addObserver(observer: Observer): void { this.observers.add(observer); }
-  removeObserver(observer: Observer): void { this.observers.delete(observer); }
+  addObserver(observer: Observer): void { (this.observerSet ??= new Set()).add(observer); }
+  removeObserver(observer: Observer): void { this.observerSet?.delete(observer); }
 }
 
 class ComputedNode<T> implements ComputedSignal<T> {

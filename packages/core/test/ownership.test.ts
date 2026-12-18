@@ -126,6 +126,31 @@ describe("owner-scoped lifecycle", () => {
     expect(providerMap.size).toBe(0);
   });
 
+  it("does not allocate provider maps on read-only descendant context lookup", () => {
+    const root = createOwner();
+    const middle = createOwner(root);
+    const leaf = createOwner(middle);
+    const storage = (owner: typeof root) => owner as unknown as {
+      readonly providerMap?: ReadonlyMap<symbol, unknown>;
+    };
+    const context = createContext<number | undefined>("optional");
+    expect(useContext(leaf, context)).toBeUndefined();
+    expect(storage(root).providerMap).toBeUndefined();
+    expect(storage(middle).providerMap).toBeUndefined();
+    expect(storage(leaf).providerMap).toBeUndefined();
+    provide(root, context, undefined);
+    expect(requireContext(leaf, context)).toBeUndefined(); // Undefined is a supplied value.
+    expect(storage(root).providerMap?.has(context.key)).toBe(true);
+    expect(storage(middle).providerMap).toBeUndefined();
+    expect(storage(leaf).providerMap).toBeUndefined();
+    provide(leaf, context, 2);
+    expect(requireContext(leaf, context)).toBe(2);
+    disposeOwner(root);
+    expect(storage(root).providerMap?.size).toBe(0);
+    expect(storage(leaf).providerMap?.size).toBe(0);
+    expect(() => useContext(middle, context)).toThrow(/disposed/);
+  });
+
   it("mounts nested route, feature and component owners before their ancestors", () => {
     const order: string[] = [];
     const app = createOwner();

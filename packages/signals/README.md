@@ -38,6 +38,19 @@ Computed-only effects are skipped if every computed dependency settles to the sa
 
 Run pnpm --filter @zaakiyjs/signals build followed by pnpm --filter @zaakiyjs/signals benchmark. The synthetic benchmark uses 1,000 subscribers and 5,000 batches and reports Node version, elapsed time, and executions; it is not evidence of superiority over any other framework.
 
+### Allocation optimization: cold signals and computed revisions
+
+Writable signals allocate subscriber storage on their first actual subscription, not on ordinary untracked reads/writes or cold computed reads. Observed signals retain the empty container after the final unsubscribe to avoid allocation churn during dynamic dependency changes; subscriber references are removed. Computed revision maps are populated directly, without copying dependency sets or allocating intermediate key/value tuples. This does not alter scheduling, error recovery or cold-computed reattachment.
+
+Reproduce against two equivalent built packages using fresh alternating Node processes:
+
+```sh
+node --expose-gc packages/signals/tests/cold-allocations.bench.mjs /path/to/baseline/dist/index.js
+node --expose-gc packages/signals/tests/cold-allocations.bench.mjs packages/signals/dist/index.js
+```
+
+Three alternating local Linux Node 24.24.0 samples against pinned main (`ef3d46357114d3f038a2e46165a31313d2ad283b`) measured median post-GC heap deltas of **54,002,512 → 16,000,344 bytes** for 250,000 retained never-observed signals (70.37% reduction). The independent 250-subscriber × 5,000-update computed workload made 1,250,250 effect calls in both versions. Its median time was 675.47 → 398.93 ms; this synthetic timing includes shared-machine variance and is not a browser/hydration certification result. The package's ESM output independently minified with Vite/esbuild (ES2020) grew by 135 raw bytes, 34 gzip bytes, and 36 Brotli bytes. These are per-file sums, not bundled transfer sizes.
+
 ## Integration and release decisions
 
 The M0 root export-surface test was updated on `main` to recognize implemented packages. Scheduler details remain **provisional pending an accepted ADR**: initial synchronous effect execution; error aggregation and reporting policy; nested/active `flushSync` behavior; cycle thresholds and offender quarantine. Preserve the draft PR until those cross-package integration contracts are approved.
