@@ -1,0 +1,122 @@
+[
+  {
+    "package": "compat",
+    "identical": 32,
+    "different": [],
+    "missing_in_vendored": [],
+    "extra_in_vendored": [],
+    "manifest_diff": {}
+  },
+  {
+    "package": "compiler",
+    "identical": 40,
+    "different": [],
+    "missing_in_vendored": [],
+    "extra_in_vendored": [],
+    "manifest_diff": {}
+  },
+  {
+    "package": "core",
+    "identical": 28,
+    "different": [],
+    "missing_in_vendored": [],
+    "extra_in_vendored": [],
+    "manifest_diff": {
+      "dependencies": [
+        {
+          "@zaakiyjs/signals": "workspace:^"
+        },
+        {
+          "@zaakiyjs/signals": "^0.1.0-beta.0"
+        }
+      ]
+    }
+  },
+  {
+    "package": "dom",
+    "identical": 16,
+    "different": [],
+    "missing_in_vendored": [],
+    "extra_in_vendored": [],
+    "manifest_diff": {
+      "dependencies": [
+        {
+          "@zaakiyjs/core": "workspace:^",
+          "@zaakiyjs/signals": "workspace:^"
+        },
+        {
+          "@zaakiyjs/signals": "^0.1.0-beta.0",
+          "@zaakiyjs/core": "^0.1.0-beta.0"
+        }
+      ]
+    }
+  },
+  {
+    "package": "motion",
+    "identical": 52,
+    "different": [],
+    "missing_in_vendored": [],
+    "extra_in_vendored": [],
+    "manifest_diff": {
+      "dependencies": [
+        {
+          "@zaakiyjs/core": "workspace:^",
+          "@zaakiyjs/dom": "workspace:^",
+          "@zaakiyjs/signals": "workspace:^"
+        },
+        {
+          "@zaakiyjs/core": "^0.1.0-beta.0",
+          "@zaakiyjs/signals": "^0.1.0-beta.0",
+          "@zaakiyjs/dom": "^0.1.0-beta.0"
+        }
+      ]
+    }
+  },
+  {
+    "package": "seo",
+    "identical": 44,
+    "different": [],
+    "missing_in_vendored": [],
+    "extra_in_vendored": [],
+    "manifest_diff": {}
+  },
+  {
+    "package": "signals",
+    "identical": 4,
+    "different": [],
+    "missing_in_vendored": [],
+    "extra_in_vendored": [],
+    "manifest_diff": {}
+  },
+  {
+    "package": "styles",
+    "identical": 28,
+    "different": [],
+    "missing_in_vendored": [],
+    "extra_in_vendored": [],
+    "manifest_diff": {}
+  },
+  {
+    "package": "vite-plugin",
+    "identical": 24,
+    "different": [],
+    "missing_in_vendored": [],
+    "extra_in_vendored": [],
+    "manifest_diff": {
+      "dependencies": [
+        {
+          "@zaakiyjs/compat": "workspace:^",
+          "@zaakiyjs/compiler": "workspace:^",
+          "@zaakiyjs/styles": "workspace:^",
+          "postcss": "8.5.32"
+        },
+        {
+          "postcss": "8.5.32",
+          "@zaakiyjs/compiler": "^0.1.0-beta.0",
+          "@zaakiyjs/compat": "^0.1.0-beta.0",
+          "@zaakiyjs/styles": "^0.1.0-beta.0"
+        }
+      ]
+    }
+  }
+]
