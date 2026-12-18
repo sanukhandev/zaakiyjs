@@ -1,6 +1,6 @@
 import { performance } from "node:perf_hooks";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { pathToFileURL, URL } from "node:url";
 
 // Compare equivalent built package artifacts with alternating fresh Node processes:
 // node --expose-gc packages/core/benchmarks/context-allocations.bench.mjs <dist/index.js>
