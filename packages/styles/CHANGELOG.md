@@ -5,6 +5,10 @@
 
 # @zaakiyjs/styles changelog
 
+## Unreleased — patch intent
+
+- Consolidate adjacent identical media wrappers in minified generated CSS, preserving cascade order, compatibility and all utility tokens. No public API or dependency change.
+
 ## Unreleased — foundation implementation
 
 - Brand-first CSS tokens, scopes and light/dark appearance.
