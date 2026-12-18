@@ -47,6 +47,13 @@ export default defineConfig({
 
 These are exported public symbols detected in `src/index.ts` at the source revision. Check types and package `exports` for supported subpaths and platform requirements.
 
+- `BundleRouteDescriptor`
+- `BundleRoute`
+- `SharedRouteAsset`
+- `DuplicatePackage`
+- `zaakiyProductionOptimization`
+- `ZaakiyConfig`
+- `ZaakiyProductionOptimization`
 - `BundleAsset`
 - `BundleBudgets`
 - `BundleEntry`
@@ -153,4 +160,9 @@ export default defineConfig({
 
 `zaakiy-bundle-report.json` measures emitted JS/CSS raw, gzip and Brotli sizes; separates each client entry's deduplicated static import/CSS closure from the reachable async union and total output; and lists Rollup module lengths before final chunk minification (not per-module compressed sizes). Byte budgets are opt-in, fail on violations and unmeasured static imports by default, and can report warnings with `failOnViolation: false`. Set `globalCssFiles` for custom generated or manually linked emitted global CSS. The default generated Zaakiy stylesheet is included automatically. With `cssCodeSplit: false`, emitted CSS is counted upfront.
 
-This is an emitted-client-graph report, not a browser network trace. Arbitrary SPA routes, external/public assets, assets injected at runtime, independently built workers, CSS-only lazy imports without emitted chunks and postbuild modifications are outside full entry attribution. No runtime dependencies are added. See the package README for report schema and remaining limitations. Retain the diagnostic output in CI, not public deployments if project-relative module names should stay private.
+This is an emitted-client-graph report, not a browser network trace. Undeclared SPA routes, external/public assets, assets injected at runtime, independently built workers, CSS-only lazy imports without emitted chunks and postbuild modifications are outside full entry attribution. No runtime dependencies are added. See the package README for report schema and remaining limitations. Retain the diagnostic output in CI, not public deployments if project-relative module names should stay private.
+
+
+### Route-aware production reports
+
+Register `zaakiyBundleReport({ routes, budgets })` with explicit HTML entry and source-relative lazy module paths, including dynamic ancestors. All reachable static JS and CSS are counted; no automatic chunk rewriting occurs. Route reports include full and incremental payloads, shared route assets, observed duplicate package roots, and chunk budget checks. For typed root configuration use `ZaakiyConfig` and `zaakiyProductionOptimization(config.optimization)`; the latter is opt-in and build-only. See the [production optimization guide](../guides/production-bundle-optimization.md) for working options and limitations.

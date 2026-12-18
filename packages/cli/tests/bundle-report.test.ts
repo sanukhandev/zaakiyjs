@@ -159,6 +159,70 @@ describe("opt-in production bundle reports", () => {
     expect(result.code, result.stderr).toBe(1);
     expect(JSON.parse(result.stdout).violations).toHaveLength(1);
   });
+  it("validates declared route and chunk budgets from real Vite output, and rejects tampered route graphs", async () => {
+    const root = await mkdtemp(join(tmpdir(), "zaakiy-cli-routes-"));
+    roots.push(root);
+    await writeFile(join(root, "package.json"), JSON.stringify({dependencies: {"@zaakiyjs/core": "workspace:^"}}));
+    await writeFile(join(root, "index.html"), '<button id="open">Open</button><script type="module" src="/main.js"></script>');
+    await writeFile(join(root, "main.js"), 'import "./main.css"; document.getElementById("open").addEventListener("click", () => import("./lazy.js").then(m => m.activate()));');
+    await writeFile(join(root, "lazy.js"), 'import "./lazy.css"; export function activate() { document.body.classList.add("feature"); return import("./nested.js"); }');
+    await writeFile(join(root, "nested.js"), 'export const nested = document.title;');
+    await writeFile(join(root, "main.css"), "button{color:green}");
+    await writeFile(join(root, "lazy.css"), ".feature{color:blue}");
+    const {build} = await import("vite");
+    const {zaakiyProductionOptimization} = await import("@zaakiyjs/vite-plugin");
+    await build({root, configFile:false,logLevel:"silent",plugins:zaakiyProductionOptimization({
+      enabled:true,report:{routes:[
+        {name:"home",entry:"index.html",lazyModules:[]},
+        {name:"nested",entry:"index.html",lazyModules:["lazy.js","nested.js"]}
+      ],budgets:{maxChunkJS:0,initialJS:1},failOnViolation:false}
+    })});
+    const output = await invoke(root, ["analyze", "routes", "--json"]);
+    expect(output.code,output.stderr).toBe(0);
+    const parsed = JSON.parse(output.stdout);
+    expect(parsed.schemaVersion).toBe(2);
+    expect(parsed.routes[0].name).toBe("home");
+    expect(parsed.routes[0].added.files).toEqual([]);
+    const nested=parsed.routes[1];
+    expect(nested.name).toBe("nested");
+    expect(nested.added.css.rawBytes).toBeGreaterThan(0);
+    expect(nested.lazyChunks).toHaveLength(2);
+    const human=await invoke(root,["analyze","routes"]);
+    expect(human.stdout).toContain("Route nested");
+    expect(human.stdout).toContain("Additional route JS");
+    const validation = await invoke(root,["validate","budgets","--json"]);
+    expect(validation.code).toBe(1);
+    const failures=JSON.parse(validation.stdout).violations;
+    expect(failures.some((v:{scope:string;route?:string})=>v.scope==="route"&&v.route==="nested")).toBe(true);
+    expect(failures.some((v:{scope:string})=>v.scope==="chunk")).toBe(true);
+    // Removing a required nested parent from the declaration cannot leave the original graph valid.
+    const child=parsed.assets.find((a:{sourceFile?:string})=>a.sourceFile==="nested.js");
+    await writeReport(root,{...parsed,routes:[parsed.routes[0],{...nested,lazyModules:["nested.js"],lazyChunks:[child.fileName]}]});
+    expect((await invoke(root,["analyze","routes"])).code).toBe(1);
+    await writeReport(root,{...parsed,routes:[parsed.routes[0],{...nested,initial:parsed.routes[0].initial}]});
+    expect((await invoke(root,["analyze","routes"])).code).toBe(1);
+    await writeReport(root,{...parsed,schemaVersion:1});
+    expect((await invoke(root,["validate","budgets"])).code).toBe(1);
+  });
+
+  it("cannot certify a route's initial budget when its declared lazy boundary has external static imports", async () => {
+    const {root,report}=await fixture();
+    const lazy={...report.assets.find(a=>a.fileName==="assets/lazy.js")!,sourceFile:"src/lazy.js",imports:["external-runtime"]};
+    const entry={...report.entries[0],sourceFile:"index.html",unmeasuredImports:["external-runtime"]};
+    const route={name:"external",entry:entry.fileName,lazyModules:["src/lazy.js"],lazyChunks:["assets/lazy.js"],
+      initial:{files:Object.keys(contents),js:sum(mainJs,sharedJs,lazyJs),css:sum(mainCss,lazyCss)},
+      added:entry.async,unmeasuredStaticImports:["external-runtime"]};
+    const updated={...report,schemaVersion:2,assets:report.assets.map(a=>a.fileName===lazy.fileName?lazy:a),
+      entries:[entry],routes:[route],budgets:{initialJS:1_000_000}};
+    await writeReport(root,updated);
+    const output=await invoke(root,["validate","budgets","--json"]);
+    expect(output.code).toBe(1);
+    const result=JSON.parse(output.stdout);
+    expect(result.incompleteInitial).toBe(true);
+    expect(result.unmeasuredStaticImports).toEqual([{route:"external",imports:["external-runtime"]}]);
+    await writeReport(root,{...updated,routes:[{...route,unmeasuredStaticImports:[]}]});
+    expect((await invoke(root,["validate","budgets"])).code).toBe(1);
+  });
   it("refuses symlinked dist roots without reading through them", async () => {
     const {root} = await fixture();
     const outside = await mkdtemp(join(tmpdir(), "zaakiy-report-outside-"));

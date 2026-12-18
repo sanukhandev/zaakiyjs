@@ -1,6 +1,7 @@
 ## Unreleased
 
 - Add opt-in client bundle diagnostics with deterministic emitted asset and static/dynamic entry payload reports, module attribution and byte budget enforcement.
+- Add explicit route-loading scenarios, validated transitive route closures, shared assets, duplicate installation diagnostics, per-chunk budgets and a typed opt-in production configuration.
 
 # @zaakiyjs/vite-plugin 0.1.0-beta.0
 

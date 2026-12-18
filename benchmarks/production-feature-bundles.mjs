@@ -66,8 +66,31 @@ try {
     const report=JSON.parse(String(reportAsset.source));
     if(report.entries.length!==1 || report.violations.length || JSON.stringify(report.entries[0].initial.js)!==JSON.stringify(record.initialJS) || JSON.stringify(report.entries[0].async.js)!==JSON.stringify(record.asyncJS) || JSON.stringify(report.totals.css)!==JSON.stringify(record.totalCSS)) throw new Error('Bundle report differs from independent verification for '+name);
     await writeFile(join(out,name+'.json'),String(reportAsset.source));
+    if(name==='router'){
+      // Keep the original 10,000 B shell gate above. This independent build
+      // also checks the full route payload against the existing 10,300 B total
+      // limit, including the explicitly requested lazy module and its closure.
+      const routeProduct=await build({root:fixture,configFile:false,logLevel:'silent',
+        plugins:[zaakiyPlugin(),zaakiyBundleReport({
+          routes:[{name:'home',entry:'index.html',lazyModules:[]},{name:'lazy',entry:'index.html',lazyModules:['Lazy.tsx']}],
+          budgets:{initialJSGzip:gzipLimits.router+300,totalJSGzip:gzipLimits.router+300,initialCSSGzip:700,totalCSSGzip:700,maxChunkJSGzip:gzipLimits.router}
+        })],build:{write:false,emptyOutDir:false}});
+      if(Array.isArray(routeProduct))throw Error('Unexpected multiple route outputs');
+      const routeAsset=routeProduct.output.find(x=>x.type==='asset'&&x.fileName==='zaakiy-bundle-report.json');
+      if(!routeAsset)throw Error('Missing explicit route report');
+      const routeReport=JSON.parse(String(routeAsset.source));
+      const home=routeReport.routes.find(route=>route.name==='home');
+      const deferred=routeReport.routes.find(route=>route.name==='lazy');
+      if(routeReport.schemaVersion!==2||!home||!deferred||routeReport.violations.length||
+        JSON.stringify(home.initial.js)!==JSON.stringify(record.initialJS)||
+        JSON.stringify(deferred.added.js)!==JSON.stringify(record.asyncJS)||
+        JSON.stringify(deferred.initial.js)!==JSON.stringify(record.totalJS)||
+        !routeReport.sharedRouteAssets.some(asset=>asset.fileName===entry.fileName&&asset.routes.length===2))
+        throw Error('Explicit route report differs from independent fixture closure');
+      await writeFile(join(out,'router-routes.json'),String(routeAsset.source));
+    }
     results.push(record);
     process.stdout.write(JSON.stringify(record)+'\n');
   }
-  await writeFile(join(out,'feature-bundles.json'),JSON.stringify({schemaVersion:1,notes:'Actual standalone Vite assets; CSS total includes global utility stylesheet. Independent feature fixtures are not equal workloads or browser performance claims. SSR is measured by existing H4 hydration benchmarks.',results},null,2)+'\n');
+  await writeFile(join(out,'feature-bundles.json'),JSON.stringify({schemaVersion:1,notes:'Actual standalone Vite assets; CSS total includes global utility stylesheet. Independent feature fixtures are not equal workloads or browser performance claims. SSR is measured separately by the actual H4 compiler-backed hydration reference and clean app build.',results},null,2)+'\n');
 } finally { await rm(temporary,{recursive:true,force:true}); }

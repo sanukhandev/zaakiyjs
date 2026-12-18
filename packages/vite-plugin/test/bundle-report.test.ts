@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { build, type Rollup } from "vite";
-import { zaakiyPlugin, zaakiyBundleReport } from "../src/index.js";
+import { zaakiyPlugin, zaakiyBundleReport, zaakiyProductionOptimization, type ZaakiyConfig } from "../src/index.js";
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -159,5 +159,102 @@ describe("production bundle report", () => {
     const result = await build({ configFile: false, root, logLevel: "silent", plugins: [zaakiyBundleReport()], build: { write: false, ssr: "src/shared.js" } });
     const output = (Array.isArray(result) ? result[0] : result) as Rollup.RollupOutput;
     expect(output.output.some(item => item.fileName === "zaakiy-bundle-report.json")).toBe(false);
+  });
+
+  it("measures declared cold route scenarios, nested dynamic boundary closures and shared assets", async () => {
+    const root = fixture();
+    writeFileSync(join(root, "src", "lazy.js"), 'import "./lazy.css"; import {shared} from "./shared.js"; export const run = () => { document.title = shared; return import("./nested.js").then(m=>m.run()); };');
+    writeFileSync(join(root, "src", "nested.js"), 'import "./nested.css"; export const run = () => { document.title="nested route"; };');
+    writeFileSync(join(root, "src", "nested.css"), ".nested{color:green}");
+    const descriptors = [
+      {name:"home", entry:"index.html", lazyModules:[]},
+      {name:"feature", entry:"index.html", lazyModules:["src/lazy.js"]},
+      {name:"nested", entry:"index.html", lazyModules:["src/nested.js","src/lazy.js"]},
+    ];
+    const {data} = await report(root, {routes: descriptors});
+    expect(data.schemaVersion).toBe(2);
+    const home = data.routes!.find(route => route.name === "home")!;
+    const feature = data.routes!.find(route => route.name === "feature")!;
+    const nested = data.routes!.find(route => route.name === "nested")!;
+    expect(home.initial).toEqual(data.entries.find(entry => entry.sourceFile === "index.html")!.initial);
+    expect(home.added.files).toEqual([]);
+    expect(feature.added.files).toContain(feature.lazyChunks[0]);
+    expect(feature.added.files.some(file => /lazy.*\.css$/.test(file))).toBe(true);
+    expect(feature.added.files.some(file => /nested.*\.[jc]s/.test(file))).toBe(false);
+    expect(nested.added.files.some(file => /nested.*\.css$/.test(file))).toBe(true);
+    expect(nested.initial.js.rawBytes).toBeGreaterThan(feature.initial.js.rawBytes);
+    expect(data.sharedRouteAssets!.find(asset => asset.fileName === home.entry)?.routes).toEqual(["feature", "home", "nested"]);
+    // The initial entry alone is compliant; the full route scenario is not.
+    const budget = Math.max(...data.entries.map(entry => entry.initial.js.rawBytes));
+    expect(nested.initial.js.rawBytes).toBeGreaterThan(budget);
+    const result = await report(root, {routes: descriptors, budgets:{initialJS: budget}, failOnViolation:false});
+    expect(result.data.violations.some(v => v.scope === "route" && v.route === "nested")).toBe(true);
+    expect(result.data.violations.some(v => v.scope === "entry")).toBe(false);
+    await expect(buildFixture(root, {routes: descriptors, budgets:{initialJS: budget}})).rejects.toThrow(/ZV5002.*nested/s);
+    const chunk = await report(root,{budgets:{maxChunkJS:0},failOnViolation:false});
+    expect(chunk.data.schemaVersion).toBe(2);
+    expect(chunk.data.violations.every(v => v.scope === "chunk" && !!v.chunk)).toBe(true);
+  });
+
+  it("rejects unknown, unreachable, eagerly imported and omitted nested boundary declarations", async () => {
+    const root = fixture();
+    writeFileSync(join(root,"src","lazy.js"), 'export const run = () => import("./nested.js").then(m => m.run());');
+    writeFileSync(join(root,"src","nested.js"), 'export const run = () => { document.title="nested"; };');
+    for (const descriptor of [
+      {name:"missing",entry:"missing.html",lazyModules:[]},
+      {name:"not-emitted",entry:"index.html",lazyModules:["src/not-emitted.ts"]},
+      {name:"other-entry",entry:"second.html",lazyModules:["src/lazy.js"]},
+      {name:"eager",entry:"index.html",lazyModules:["src/shared.js"]},
+      {name:"omitted-parent",entry:"index.html",lazyModules:["src/nested.js"]}
+    ]) await expect(buildFixture(root,{routes:[descriptor],failOnViolation:false})).rejects.toThrow("ZV5004");
+    expect(() => zaakiyBundleReport({routes:[{name:"escape",entry:"../index.html",lazyModules:[]}]})).toThrow("ZV5001");
+    expect(() => zaakiyBundleReport({routes:[
+      {name:"same",entry:"index.html",lazyModules:[]},{name:"same",entry:"second.html",lazyModules:[]}
+    ]})).toThrow("ZV5001");
+  });
+
+  it("checks unmeasured route static imports even when the entry alone is completely measured", async () => {
+    const root = fixture();
+    writeFileSync(join(root,"src","lazy.js"), 'import {runtime} from "remote-runtime"; export const run=()=>{document.title=runtime;}');
+    const options = {routes:[{name:"external",entry:"index.html",lazyModules:["src/lazy.js"]}],budgets:{initialJS:1_000_000}};
+    const {data} = await report(root,{...options,failOnViolation:false},true,["remote-runtime"]);
+    expect(data.routes![0]?.unmeasuredStaticImports).toEqual(["remote-runtime"]);
+    expect(data.entries.every(entry => entry.unmeasuredStaticImports.length===0)).toBe(true);
+    await expect(buildFixture(root,options,true,["remote-runtime"])).rejects.toThrow(/ZV5003.*external/s);
+  });
+
+  it("detects distinct retained package installation roots without reporting absolute paths", async () => {
+    const root = fixture();
+    mkdirSync(join(root,"src","nested"),{recursive:true});
+    for (const [folder, value] of [["node_modules","one"],["src/nested/node_modules","two"]]) {
+      const dir=join(root,folder!,"duplicated");
+      mkdirSync(dir,{recursive:true});
+      writeFileSync(join(dir,"package.json"),JSON.stringify({name:"duplicated",type:"module",module:"index.js"}));
+      writeFileSync(join(dir,"index.js"),'export const value='+JSON.stringify(value)+';');
+    }
+    writeFileSync(join(root,"src","index.js"), 'import {value} from "duplicated"; import {other} from "./nested/module.js"; document.title=value+other;');
+    writeFileSync(join(root,"src","nested","module.js"),'import {value} from "duplicated"; export const other=value;');
+    // Functions with runtime reads retain both package roots in final graph metadata.
+    writeFileSync(join(root,"node_modules","duplicated","index.js"),'export const value=document.title+"one";');
+    writeFileSync(join(root,"src","nested","node_modules","duplicated","index.js"),'export const value=document.title+"two";');
+    const {data,json}=await report(root);
+    expect(data.duplicatePackages).toEqual([{package:"duplicated",installationCount:2}]);
+    expect(json).not.toContain(root.replaceAll("\\","/"));
+  });
+
+  it("provides a typed opt-in build-time configuration without changing default builds", async () => {
+    const config: ZaakiyConfig = {
+      brand: {},
+      optimization: {enabled:true,report:{routes:[{name:"home",entry:"index.html",lazyModules:[]}],console:true}}
+    };
+    expect(zaakiyProductionOptimization()).toEqual([]);
+    expect(zaakiyProductionOptimization({enabled:false})).toEqual([]);
+    expect(zaakiyProductionOptimization({enabled:true,report:false})).toEqual([]);
+    expect(() => zaakiyProductionOptimization({enabled:false,report:{budgets:{maxChunkJS:-1}}})).toThrow("ZV5001");
+    const root = fixture();
+    const output=await build({root,configFile:false,logLevel:"silent",
+      plugins:zaakiyProductionOptimization(config.optimization),build:{write:false}});
+    const result=(Array.isArray(output)?output[0]:output) as Rollup.RollupOutput;
+    expect(result.output.some(asset=>asset.fileName==="zaakiy-bundle-report.json")).toBe(true);
   });
 });
