@@ -93,6 +93,7 @@ export function hydrateOwnedBoundary(options: OwnedBoundaryHydrationOptions): Ow
   const owner = createOwner(options.parentOwner);
   let replaced = false;
   let closed = false;
+  let committed = false;
   const releaseReservation = () => {
     // A parent cleanup may synchronously claim this boundary for another
     // owner. An old handle must not remove that new owner's reservation.
@@ -102,7 +103,7 @@ export function hydrateOwnedBoundary(options: OwnedBoundaryHydrationOptions): Ow
     if (closed) return;
     closed = true;
     signal?.removeEventListener("abort", cleanup);
-    try { disposeOwner(owner); } finally { releaseReservation(); }
+    try { disposeOwner(owner); } finally { if (committed) releaseReservation(); }
   };
   adopted.set(boundary.start, owner);
   try {
@@ -113,7 +114,9 @@ export function hydrateOwnedBoundary(options: OwnedBoundaryHydrationOptions): Ow
       onCleanup(() => {
         closed = true;
         signal?.removeEventListener("abort", cleanup);
-        releaseReservation();
+        // During recovery a failed attach/mount still owns the transaction
+        // until rollback finishes. Block reentrant adoption in parent cleanup.
+        if (committed) releaseReservation();
       });
       options.attach(owner, isMatch ? old : replacements);
     });
@@ -121,22 +124,27 @@ export function hydrateOwnedBoundary(options: OwnedBoundaryHydrationOptions): Ow
     if (!isMatch) {
       const fragment = doc.createDocumentFragment();
       for (const node of replacements) fragment.appendChild(node);
+      replaced = true;
       parent.insertBefore(fragment, boundary.end);
       for (const node of old) parent.removeChild(node);
-      replaced = true;
     }
     if (signal?.aborted) throw new Error("Hydration boundary navigation aborted");
     mountOwner(owner);
     if (owner.disposed || signal?.aborted) throw new Error("Hydration boundary navigation aborted");
+    committed = true;
     signal?.addEventListener("abort", cleanup, { once: true });
   } catch (error) {
-    if (replaced) {
-      for (const node of replacements) node.parentNode?.removeChild(node);
-      for (const node of old) parent.insertBefore(node, boundary.end);
-    }
-    try { cleanup(); } catch (cleanupError) {
-      throw new AggregateError([error, cleanupError], "Hydration recovery and cleanup failed");
-    }
+    committed = false;
+    const failures = [error];
+    try {
+      if (replaced) {
+        for (const node of replacements) node.parentNode?.removeChild(node);
+        for (const node of old) parent.insertBefore(node, boundary.end);
+      }
+    } catch (rollbackError) { failures.push(rollbackError); }
+    try { cleanup(); } catch (cleanupError) { failures.push(cleanupError); }
+    finally { releaseReservation(); }
+    if (failures.length > 1) throw new AggregateError(failures, "Hydration recovery and cleanup failed");
     throw error;
   }
   return { owner, recovered: !isMatch, dispose: cleanup };

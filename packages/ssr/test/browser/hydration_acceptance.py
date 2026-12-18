@@ -5,6 +5,7 @@ import functools
 import json
 import math
 import threading
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -140,7 +141,17 @@ def run(dist: Path, output: Path):
                             f"http://127.0.0.1:{server.server_port}/deferred.html",
                             wait_until="load", timeout=60000
                         )
-                        deferred.wait_for_function("window.__zaakiyDeferred?.ready", timeout=20000)
+                        # Poll through Playwright's function-call evaluation rather than
+                        # wait_for_function's string-eval polling under the fixture CSP.
+                        # The document policy stays strict; no unsafe-eval or bypass.
+                        def wait_deferred(predicate):
+                            deadline = time.monotonic() + 20
+                            while time.monotonic() < deadline:
+                                if deferred.evaluate(predicate):
+                                    return
+                                deferred.wait_for_timeout(50)
+                            raise AssertionError(f"{name}: deferred predicate timed out")
+                        wait_deferred("() => window.__zaakiyDeferred?.ready === true")
                         def deferred_snapshot():
                             return deferred.evaluate("""() => {
                               const r=window.__zaakiyDeferred;
@@ -154,7 +165,7 @@ def run(dist: Path, output: Path):
                                        "focus": True, "error": None}:
                             raise AssertionError(f"{name}: deferred work attached before trigger: {pending}")
                         deferred.locator("button").first.hover()
-                        deferred.wait_for_function("window.__zaakiyDeferred.state==='hydrated'", timeout=20000)
+                        wait_deferred("() => window.__zaakiyDeferred.state === 'hydrated'")
                         adopted = deferred_snapshot()
                         if adopted != {"state": "hydrated", "initialized": 1, "released": 0,
                                        "clicks": 0, "mutations": 0, "identity": True,
@@ -169,7 +180,7 @@ def run(dist: Path, output: Path):
                         if canceled["state"] != "disposed" or canceled["clicks"] != 1 or canceled["released"] != 1:
                             raise AssertionError(f"{name}: deferred route cancellation leaked: {canceled}")
                         deferred.evaluate("window.__zaakiyDeferred.armVisible()")
-                        deferred.wait_for_function("window.__zaakiyDeferred.state==='hydrated'", timeout=20000)
+                        wait_deferred("() => window.__zaakiyDeferred.state === 'hydrated'")
                         deferred.locator("button").first.click()
                         deferred.evaluate("window.__zaakiyDeferred.dispose()")
                         final = deferred_snapshot()
