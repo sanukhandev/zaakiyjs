@@ -52,5 +52,8 @@
   "homepage": "https://github.com/sanukhandev/zaakiyjs",
   "bugs": {
     "url": "https://github.com/sanukhandev/zaakiyjs/issues"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30"
   }
 }

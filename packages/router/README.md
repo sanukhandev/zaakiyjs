@@ -82,6 +82,73 @@ For stronger Model and loader-data typing, use the public `definePageAdapter<Par
 - `attachOutlet(host)` is browser-specific; the matcher, route definitions, memory history, and `createRouter` itself access no `window`/`document` globals during module import. Route owners unmount child-first and resource cleanup runs before native DOM node removal.
 - `createBrowserRestoration(window, { scroll, focus, announce })` runs after successful commits: auto top for forward navigation, native preserve on history traversal, decoded hash anchors, and optional caller-provided focus/accessible announcement hooks. No forced focus changes. It does not enable smooth scrolling, respecting reduced-motion preferences.
 
+## Lazy modules, route-local CSS and prefetch
+
+Use an **explicit** dynamic import on each route. A lazy module may export an
+adapter and/or loader; put route-specific data imports and authored CSS imports
+inside that module when they are not needed by the initial page:
+
+```ts
+const report = defineRoute({
+  id: "report",
+  path: "/reports/:id",
+  lazy: () => import("./ReportPage")
+});
+
+// Explicit, optional module warming (not data fetching):
+await router.prefetch({ route: report, params: { id: "2026" } });
+```
+
+Route imports are deduplicated across navigation and prefetch by route identity.
+Nested matches warm parent-to-child. The module's top-level code evaluates on
+import, so only opt in for modules safe to load speculatively. Prefetch never
+runs route guards, loaders or adapter setup; guards still run at real
+navigation. It does not bypass server authorization or fetch protected route
+data. Configure application bundling using Vite's normal dynamic import / CSS
+code-splitting features; an imported authored stylesheet is part of its
+module's Vite loading graph. Global framework-generated utility CSS and shared
+chunks are not automatically split per route. The router does not rewrite
+application import graphs or promise to unload Vite CSS.
+
+For opt-in link intent, bind an ordinary same-origin anchor from an owner scope:
+
+```ts
+import { bindRoutePrefetch } from "@zaakiyjs/router";
+
+// Inside a page or layout setup/render with a native anchor:
+const unbind = bindRoutePrefetch(router, anchor, {
+  trigger: "intent",       // "hover", "focus", "intent" (default), or "off"
+  delayMs: 80,             // default; avoids incidental pointer movement
+  owner,                   // defaults to current lexical owner
+  onError: error => console.warn("Optional route prefetch failed", error)
+});
+// Link listeners and pending timers are disposed with the owner/router.
+// unbind() is also available for earlier removal.
+```
+
+The link adapter never intercepts click, resolves the current anchor href at
+the trigger, ignores external/download/new-window anchors and cancels a
+scheduled prefetch when intent is withdrawn. It is an optional separately
+tree-shakable function. Already-started native imports cannot be cancelled;
+`router.prefetch(target, { signal })` cancels only that caller's wait.
+Disposing the router settles pending waits and removes registered intent
+listeners. Failed imports are removed from the Router cache for retry (browser
+module evaluation failures may still be cached by the browser).
+
+Loading and error presentation can be rendered in a persistent application
+layout using `router.signals.status`, `router.signals.pending` and
+`router.signals.error`. The old page stays mounted until the replacement is
+fully prepared; a failed loader/import does not remove it or publish a stale
+destination. Render accessible status text or retry controls in the layout,
+without exposing raw error details to users. There is deliberately no implicit
+global Suspense boundary. Navigating to a retained ancestor disposes removed
+children before detaching their nodes while retaining the parent layout and
+its state. Data-only descendants need no outlet. A cleanup failure after the
+commit point is reported via `signals.error` and `signals.status = "error"`;
+the new coherent destination is still committed and other obsolete scopes are
+cleaned up. Explicit cancellation is no longer meaningful once irreversible
+teardown starts.
+
 ## Integration constraints and release gates
 
 The public DOM package's `mount(factory, container)` creates a separate application owner. Router instead uses the **public Core owner lifecycle and public DOM/compiler ABI** through an explicit route page adapter; it does not invent a separate TSX renderer or attach a second app owner. The maintained `test/browser/App.tsx` and dynamically imported `test/browser/LazyPage.tsx` are compiled through the real CLI/Vite pipeline, mounted in nested native DOM outlets, and exercised by `.github/workflows/router-browser-matrix.yml` in **Chromium, Firefox and WebKit**. This is a dedicated merge acceptance check, not a claim that Router is published or SSR-ready. A page adapter currently returns one native root node; direct multi-root route pages and general-purpose SSR/hydration are outside this initial release.
@@ -90,7 +157,7 @@ The host server/CDN must serve the application's entry document for deep links a
 
 ## Review acceptance matrix
 
-The dedicated [Router Browser Acceptance workflow](../../.github/workflows/router-browser-matrix.yml) scaffolds a real CLI consumer, registers `@zaakiyjs/router`, compiles [the TSX fixture](./test/browser/App.tsx) and its dynamically imported page through the production Vite plugin, then runs [browser scenarios](./test/browser/acceptance.py) against the production preview in Chromium, Firefox and WebKit. The matrix covers typed link generation, route ranking, native History/popstate, guards/redirects, retained layout and hash focus identity, async loader supersession, lazy page owner cleanup, safe text interpolation, deep-link reload, and total disposal. It is a merge gate, **not** an alternative test-only renderer.
+The dedicated [Router Browser Acceptance workflow](../../.github/workflows/router-browser-matrix.yml) scaffolds a real CLI consumer, registers `@zaakiyjs/router`, compiles [the TSX fixture](./test/browser/App.tsx) and its dynamically imported page through the production Vite plugin, then runs [browser scenarios](./test/browser/acceptance.py) against the production preview in Chromium, Firefox and WebKit. The matrix covers typed link generation, route ranking, native History/popstate, guards/redirects, retained layout and hash focus identity, async loader supersession, lazy page owner cleanup, focus-triggered module prefetch network isolation, safe text interpolation, deep-link reload, and total disposal. It is a merge gate, **not** an alternative test-only renderer.
 
 Reviewers should additionally verify the root Quality, generated CLI app and existing M1/Compat browser checks on the **same latest PR commit**. A passing foundational browser matrix alone does not substitute for Router-specific acceptance. Changes to server-side SPA fallback, SSR and publication are not part of this client-only PR.
 

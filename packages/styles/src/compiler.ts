@@ -1,4 +1,4 @@
-import postcss from "postcss";
+import postcss, { type Container } from "postcss";
 import { brandCss, resolveBreakpoints, validateBrand } from "./brand.js";
 import { escapeClassName, parseUtilityToken } from "./utilities.js";
 import type { ParsedUtility } from "./utilities.js";
@@ -63,6 +63,33 @@ function renderDeclarations(declarations: readonly (readonly [string, string])[]
   return declarations.flatMap(([prop, value]) => needsStickyPrefix && prop === "position" && value === "sticky"
     ? ["position:-webkit-sticky", "position:sticky"] : [`${prop}:${value}`]).join(";");
 }
+/**
+ * Consolidate only consecutive, identical media blocks in generated CSS.
+ * Preserve the full ordered child sequence and every enclosing layer and
+ * condition. In particular, never move a rule across a different condition,
+ * selector, declaration, or comment to find another matching block.
+ */
+function compactAdjacentMedia(container: Container): void {
+  let current = container.first;
+  while (current) {
+    if (current.type === "atrule" && current.name === "media" && current.nodes) {
+      let next = current.next();
+      while (next?.type === "atrule" && next.name === current.name &&
+          next.params === current.params && next.nodes) {
+        current.append(...next.nodes);
+        next.remove();
+        next = current.next();
+      }
+    }
+    // Moving an outer media block may make identical inner media siblings
+    // adjacent. Apply the same invariant recursively to the final child list.
+    // The generated selector rules contain declarations only. Grouping
+    // at-rules (including nested media) are the only relevant containers.
+    if (current.type === "atrule" && current.nodes) compactAdjacentMedia(current);
+    current = current.next();
+  }
+}
+
 /**
  * Build-time CSS compilation; input classes are never executed as JS or interpolated
  * into raw CSS declarations. PostCSS parses the assembled stylesheet and performs
@@ -171,6 +198,7 @@ export function compileStyles(request: StyleCompilerRequest): StyleCompilerResul
     if (targets?.safari !== undefined && targets.safari < 15.4) {
       root.walkDecls("user-select", d => { d.cloneBefore({ prop: "-webkit-user-select" }); });
     }
+    if (request.minify && cssSource.includes("@media ")) compactAdjacentMedia(root);
     css = root.toString();
     if (!request.minify) css = css.replace(/\}(?=[^}]|$)/gu, "}\n").replace(/;@layer/gu, ";\n@layer").trimEnd() + "\n";
   } catch (error) {

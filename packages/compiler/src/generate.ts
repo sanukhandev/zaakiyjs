@@ -1,6 +1,6 @@
 import * as ts from "typescript";
 import type {
-  CompilerDiagnostic, CompileRequest, GeneratedAsset, IRDocument, IRNode, PropertyBinding, SourceSpan
+  CompilerDiagnostic, CompileRequest, GeneratedAsset, IRDocument, IRNode, PropertyBinding, SourceSpan, StaticElement
 } from "./index.js";
 import type { Analysis } from "./analysis.js";
 import { sourceSpan } from "./analysis.js";
@@ -22,6 +22,72 @@ function isJsx(node: ts.Node): node is ts.JsxElement | ts.JsxSelfClosingElement 
 }
 
 const jsLiteral = (value: string): string => JSON.stringify(value);
+
+// The IR marks literal syntax pure, but not every pure expression is a
+// primitive literal. Restrict this pass to complete literal tokens rather than
+// evaluating expressions or making assumptions about global constructors.
+const NON_NULL_PRIMITIVE_LITERAL = /^(?:"(?:[^"\\\r\n]|\\[\s\S])*"|'(?:[^'\\\r\n]|\\[\s\S])*'|true|false|-?(?:0|[1-9]\d*)(?:\.\d+)?)$/;
+
+/**
+ * Evaluate only bounded primitive syntax with no calls, reads, object coercion,
+ * or user code execution. Emit a canonical token, including negative zero.
+ * Kept at the TS parser boundary: public IR passes remain AST-independent.
+ */
+function foldPrimitive(source: string): string | undefined {
+  if (source === "null" || NON_NULL_PRIMITIVE_LITERAL.test(source)) return source;
+  if (source.length > 1024) return undefined;
+  const file = ts.createSourceFile("__zaakiy_literal.ts", "const x = (" + source + ");",
+    ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+  const statement = file.statements[0];
+  if (file.statements.length !== 1 || !statement || !ts.isVariableStatement(statement) ||
+      statement.declarationList.declarations.length !== 1 ||
+      (file as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] }).parseDiagnostics?.length) return undefined;
+  const expression = statement.declarationList.declarations[0]?.initializer;
+  const unknown = Symbol("not-constant");
+  type Value = string | number | boolean | null | typeof unknown;
+  const evaluate = (node: ts.Expression, depth = 0): Value => {
+    if (depth > 32) return unknown;
+    if (ts.isParenthesizedExpression(node)) return evaluate(node.expression, depth + 1);
+    if (ts.isStringLiteralLike(node)) return node.text;
+    if (ts.isNumericLiteral(node)) {
+      const value = Number(node.text);
+      return Number.isFinite(value) ? value : unknown;
+    }
+    if (node.kind === ts.SyntaxKind.TrueKeyword) return true;
+    if (node.kind === ts.SyntaxKind.FalseKeyword) return false;
+    if (node.kind === ts.SyntaxKind.NullKeyword) return null;
+    if (ts.isPrefixUnaryExpression(node)) {
+      const value = evaluate(node.operand, depth + 1);
+      if (value === unknown) return unknown;
+      if (node.operator === ts.SyntaxKind.ExclamationToken) return !value;
+      if (typeof value !== "number") return unknown;
+      if (node.operator === ts.SyntaxKind.PlusToken) return value;
+      if (node.operator === ts.SyntaxKind.MinusToken) return -value;
+      return unknown;
+    }
+    if (ts.isBinaryExpression(node)) {
+      const left = evaluate(node.left, depth + 1);
+      const right = evaluate(node.right, depth + 1);
+      if (node.operatorToken.kind === ts.SyntaxKind.PlusToken &&
+          typeof left === "string" && typeof right === "string") return left + right;
+      if (typeof left !== "number" || typeof right !== "number") return unknown;
+      let result: number;
+      switch (node.operatorToken.kind) {
+        case ts.SyntaxKind.PlusToken: result = left + right; break;
+        case ts.SyntaxKind.MinusToken: result = left - right; break;
+        case ts.SyntaxKind.AsteriskToken: result = left * right; break;
+        case ts.SyntaxKind.SlashToken: result = left / right; break;
+        default: return unknown;
+      }
+      return Number.isFinite(result) ? result : unknown;
+    }
+    return unknown;
+  };
+  if (!expression) return undefined;
+  const value = evaluate(expression);
+  if (value === unknown) return undefined;
+  return Object.is(value, -0) ? "-0" : JSON.stringify(value);
+}
 
 /**
  * A keyed component may receive a stable zero-argument accessor to the
@@ -185,11 +251,41 @@ export function loweringDiagnostics(document: IRDocument): CompilerDiagnostic[] 
 
 interface ItemContext { readonly parameter: string; readonly cell: string }
 
+interface LiteralBinding {
+  readonly name: string;
+  readonly target: PropertyBinding["target"];
+  readonly literal: string;
+}
+
+/** Native leaves eligible for construction specialization (not DOM cloning).
+ * Only complete primitive literal tokens are accepted; no user expressions,
+ * component boundary, event, signal, ref, or nested child is moved.
+ */
+function literalLeaf(node: StaticElement): readonly LiteralBinding[] | undefined {
+  const bindings: LiteralBinding[] = [];
+  for (const part of node.children) {
+    if (part.kind === "StyleToken") continue;
+    if (part.kind !== "PropertyBinding" || part.name === "ref" ||
+        part.expression.reactive || part.expression.purity !== "pure") return undefined;
+    const literal = part.expression.source.trim();
+    if (literal !== "null" && !NON_NULL_PRIMITIVE_LITERAL.test(literal)) return undefined;
+    bindings.push({ name: part.name, target: part.target, literal });
+  }
+  return bindings;
+}
+
+interface LeafFactory {
+  readonly name: string;
+  readonly arguments: readonly string[];
+}
+
+
 class Builder {
   private serial = 0;
   private readonly lines: string[] = [];
   private readonly spans: SourceSpan[] = [];
   private readonly names: Set<string>;
+  private readonly leafFactories = new Map<StaticElement, LeafFactory>();
   private readonly owner: string;
 
   constructor(private readonly abi: AbiAliases, reserved: ReadonlySet<string>,
@@ -260,6 +356,21 @@ class Builder {
         jsLiteral(node.name) + ", () => " + expr + ");", node.expression.span);
       return;
     }
+    // A literal needs no temporary or nullability check. Keep String() for
+    // non-null attribute/style values: its binding may be shadowed or replaced
+    // by application code, so compile-time coercion could change behavior.
+    // All writes still go through the original validating runtime helpers.
+    const literal = node.expression.purity === "pure"
+      ? foldPrimitive(resolved.source.trim()) : undefined;
+    if (literal !== undefined) {
+      const setter = node.target === "property" ? this.abi.setProperty :
+        node.target === "style" ? this.abi.setStyle : this.abi.setAttribute;
+      const value = node.target === "property" || literal === "null"
+        ? literal : "String(" + literal + ")";
+      this.push(setter + "(" + el + ", " + jsLiteral(node.name) + ", " + value + ");",
+        node.expression.span);
+      return;
+    }
     const val = this.variable("value");
     this.push("const " + val + " = " + expr + ";");
     if (node.target === "property") {
@@ -270,6 +381,60 @@ class Builder {
     } else {
       this.push(this.abi.setAttribute + "(" + el + ", " + jsLiteral(node.name) + ", " +
         val + " == null ? null : String(" + val + "));");
+    }
+  }
+
+  /**
+   * Compact repeated *construction instructions*, never shared DOM instances.
+   * Parameterized helpers stay inside the current JSX/branch factory so even a
+   * locally shadowed String binding is read at the original construction site.
+   * Group only identical ordered native tag/namespace and sink schemas.
+   */
+  private prepareLeafFactories(nodes: readonly IRNode[]): void {
+    const groups = new Map<string, Array<{ node: StaticElement; bindings: readonly LiteralBinding[] }>>();
+    const visit = (node: IRNode): void => {
+      if (node.kind !== "StaticElement") return;
+      const bindings = literalLeaf(node);
+      if (bindings && bindings.length >= 2) {
+        // Preserve null removal separately from non-null String coercion.
+        const key = JSON.stringify([node.tag, node.namespace, bindings.map(binding =>
+          [binding.name, binding.target, binding.literal === "null"])]);
+        const group = groups.get(key) ?? [];
+        group.push({ node, bindings });
+        groups.set(key, group);
+      } else node.children.forEach(visit);
+    };
+    nodes.forEach(visit);
+
+    for (const group of groups.values()) {
+      // Sparse shapes do not amortize a helper declaration/parameters.
+      if (group.length < 8) continue;
+      const first = group[0]!;
+      const name = this.variable("static_leaf");
+      const element = this.variable("static_el");
+      const params = first.bindings.map((binding, index) =>
+        group.every(item => item.bindings[index]!.literal === binding.literal)
+          ? undefined : this.variable("static_arg"));
+      const body = ["const " + element + " = " + this.abi.createElement + "(" +
+        jsLiteral(first.node.tag) + ", " + jsLiteral(first.node.namespace) + ");"];
+      for (let index = 0; index < first.bindings.length; index++) {
+        const binding = first.bindings[index]!;
+        const param = params[index] ?? binding.literal;
+        const setter = binding.target === "property" ? this.abi.setProperty :
+          binding.target === "style" ? this.abi.setStyle : this.abi.setAttribute;
+        const value = binding.target === "property" || binding.literal === "null"
+          ? param : "String(" + param + ")";
+        body.push(setter + "(" + element + ", " + jsLiteral(binding.name) + ", " + value + ");");
+      }
+      this.push("const " + name + " = (" +
+        params.filter(param => param !== undefined).join(", ") + ") => {\n" +
+        body.join("\n") + "\nreturn " + element + ";\n};");
+      for (const item of group) {
+        this.leafFactories.set(item.node, {
+          name,
+          arguments: item.bindings.flatMap((binding, index) => params[index] === undefined ? [] : [binding.literal])
+        });
+      }
     }
   }
 
@@ -285,6 +450,7 @@ class Builder {
   /** Produce an owner-scoped multi-root branch factory. */
   private branch(nodes: readonly IRNode[], childOwner: string): string {
     const scoped = new Builder(this.abi, this.names, this.rootSpan, childOwner, this.itemContexts);
+    scoped.prepareLeafFactories(nodes);
     const direct = nodes.length === 1 ? nodes[0] : undefined;
     const root = direct && direct.kind !== "ConditionalBlock" && direct.kind !== "KeyedLoop"
       ? scoped.child(direct)
@@ -298,6 +464,12 @@ class Builder {
     switch (node.kind) {
       case "StaticElement": {
         name = this.variable("el");
+        const factory = this.leafFactories.get(node);
+        if (factory) {
+          this.push("const " + name + " = " + factory.name + "(" +
+            factory.arguments.join(", ") + ");", node.span);
+          break;
+        }
         this.push("const " + name + " = " + this.abi.createElement + "(" +
           jsLiteral(node.tag) + ", " + jsLiteral(node.namespace) + ");");
         for (const part of node.children) {
@@ -326,10 +498,18 @@ class Builder {
           this.push(this.abi.bindText + "(" + this.owner + ", " + name + ", () => (" +
             resolved.source + "));", node.expression.span);
         } else {
-          const value = this.variable("value");
-          this.push("const " + value + " = (" + resolved.source + ");");
-          this.push("const " + name + " = " + this.abi.createText + "(" + value +
-            " == null || typeof " + value + " === \"boolean\" ? \"\" : String(" + value + "));");
+          const literal = node.expression.purity === "pure"
+            ? foldPrimitive(resolved.source.trim()) : undefined;
+          if (literal !== undefined) {
+            const value = literal === "null" || literal === "true" || literal === "false"
+              ? '""' : "String(" + literal + ")";
+            this.push("const " + name + " = " + this.abi.createText + "(" + value + ");", node.expression.span);
+          } else {
+            const value = this.variable("value");
+            this.push("const " + value + " = (" + resolved.source + ");");
+            this.push("const " + name + " = " + this.abi.createText + "(" + value +
+              " == null || typeof " + value + " === \"boolean\" ? \"\" : String(" + value + "));");
+          }
         }
         break;
       }
@@ -401,6 +581,7 @@ class Builder {
         const scoped = new Builder(this.abi, this.names, this.rootSpan, childOwner, [
           ...this.itemContexts, { parameter: node.itemParameter, cell: itemCell }
         ]);
+        scoped.prepareLeafFactories(node.body);
         const direct = node.body.length === 1 ? node.body[0] : undefined;
         const root = direct && direct.kind !== "ConditionalBlock" && direct.kind !== "KeyedLoop"
           ? scoped.child(direct)
@@ -432,6 +613,7 @@ class Builder {
   public build(node: IRNode): { readonly code: string; readonly spans: readonly SourceSpan[] } {
     this.push("const " + this.owner + " = " + this.abi.getOwner + "();");
     this.push("if (" + this.owner + " == null) throw new Error(\"ZC runtime: JSX must execute inside an owner.\");");
+    this.prepareLeafFactories([node]);
     const root = this.child(node);
     this.push("return " + (root ?? (this.abi.createText + '("")')) + ";");
     return { code: "(() => {\n" + this.lines.join("\n") + "\n})()", spans: this.spans };
@@ -440,7 +622,8 @@ class Builder {
 
 function toExpression(generated: { readonly code: string; readonly spans: readonly SourceSpan[] },
                       original: ts.Node, source: ts.SourceFile,
-                      context: ts.TransformationContext): ts.Expression {
+                      context: ts.TransformationContext,
+                      runtimeAliases: ReadonlySet<string>, usedAliases: Set<string>): ts.Expression {
   const holder = ts.createSourceFile("__zaakiy_emit.ts", "const __zaakiy_result = " + generated.code + ";",
     ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
   const statement = holder.statements[0];
@@ -453,11 +636,23 @@ function toExpression(generated: { readonly code: string; readonly spans: readon
   }
   // Deep-clone as synthetic nodes: parsed nodes carry offsets into a different file.
   // Reusing those positions makes TS's printer splice incorrect original TSX text.
+  // visitEachChild skips token visitors unless explicit, and visitNodes retains
+  // a NodeArray's original range (even an empty parameter list). Reset both.
   const clone = (node: ts.Node): ts.Node => {
+    // Runtime aliases were allocated against every source identifier, so an
+    // identifier match in the generated expression is a compiler-owned use.
+    // Collect them during the existing deep clone, including nested factories,
+    // rather than predicting required helpers from IR node kinds.
+    if (ts.isIdentifier(node) && runtimeAliases.has(node.text)) usedAliases.add(node.text);
     // Copy the TS AST data into a synthetic node without relying on private clone APIs.
     const copy: ts.Node = { ...node };
     ts.setTextRange(copy, { pos: -1, end: -1 });
-    return ts.visitEachChild(copy, clone, context);
+    ts.forEachChild(copy, () => undefined, nodes => {
+      // This is the disposable scratch AST's array, never the user's AST.
+      ts.setTextRange(nodes, { pos: -1, end: -1 });
+      return undefined;
+    });
+    return ts.visitEachChild(copy, clone, context, undefined, clone)!;
   };
   const output = ts.visitNode(declaration.initializer, clone) as ts.Expression;
   // Attach source ranges to individual generated statements, not just the
@@ -490,84 +685,38 @@ export function emitJavaScript(request: CompileRequest, analysis: Analysis,
 
   const { aliases, reserved } = allocateRuntimeAliases(analysis.sourceFile);
   const transformer: ts.TransformerFactory<ts.SourceFile> = context => file => {
-    let loweredJsx = false;
+    const runtimeAliases = new Set(Object.values(aliases));
+    const usedAliases = new Set<string>();
     const visit = (node: ts.Node): ts.Node => {
       if (isJsx(node)) {
         const ir = roots.get(node.getStart(analysis.sourceFile));
         if (ir) {
-          loweredJsx = true;
-          return toExpression(new Builder(aliases, reserved, ir.span).build(ir), node, analysis.sourceFile, context);
+          return toExpression(new Builder(aliases, reserved, ir.span).build(ir), node,
+            analysis.sourceFile, context, runtimeAliases, usedAliases);
         }
       }
       return ts.visitEachChild(node, visit, context);
     };
     const visited = ts.visitEachChild(file, visit, context);
-    if (!loweredJsx) return visited;
-    const containsSlot = (nodes: readonly IRNode[]): boolean => nodes.some(node => {
-      if (node.kind === "SlotOutlet") return true;
-      if (node.kind === "ComponentCall") return Boolean(node.children?.length) ||
-        Boolean(node.slots?.length) || containsSlot(node.children ?? []) ||
-        (node.slots?.some(slot => containsSlot(slot.children)) ?? false);
-      if (node.kind === "StaticElement") return containsSlot(node.children);
-      if (node.kind === "ConditionalBlock") return containsSlot(node.whenTrue) || containsSlot(node.whenFalse);
-      if (node.kind === "KeyedLoop") return containsSlot(node.body);
-      return false;
+    if (usedAliases.size === 0) return visited;
+    // Keep the public ABI and stable module/import ordering intact. Only the
+    // actual helper references emitted after optimization become dependencies.
+    const runtimeModules = [
+      ["@zaakiyjs/dom/compiler", [
+        "createElement", "createText", "setProperty", "setAttribute",
+        "bindText", "bindProperty", "bindAttribute", "bindClass",
+        "listen", "createRegion", "bindConditionalRegion", "bindKeyedRegion",
+        "setStyle", "bindStyle", "bindMountedRef", "createOwnedNativeSlot", "mountOwnedSlot"
+      ]],
+      ["@zaakiyjs/core", ["getOwner", "createOwner", "initializeOwnedComponent"]],
+      ["@zaakiyjs/signals", ["signal"]]
+    ] as const satisfies readonly (readonly [string, readonly (keyof AbiAliases)[]])[];
+    const imports = runtimeModules.flatMap(([moduleName, helpers]) => {
+      const names = helpers
+        .filter(helper => usedAliases.has(aliases[helper]))
+        .map(helper => [helper, aliases[helper]] as const);
+      return names.length ? [runtimeImport(moduleName, names)] : [];
     });
-    const containsRef = (nodes: readonly IRNode[]): boolean => nodes.some(node => {
-      if (node.kind === "PropertyBinding" && node.name === "ref") return true;
-      if (node.kind === "StaticElement") return containsRef(node.children);
-      if (node.kind === "ConditionalBlock") return containsRef(node.whenTrue) || containsRef(node.whenFalse);
-      if (node.kind === "KeyedLoop") return containsRef(node.body);
-      if (node.kind === "ComponentCall") return containsRef(node.children ?? []) ||
-        (node.slots?.some(slot => containsRef(slot.children)) ?? false);
-      return false;
-    });
-    const domBindings: Array<readonly [string, string]> = [
-      ["createElement", aliases.createElement], ["createText", aliases.createText],
-      ["setProperty", aliases.setProperty], ["setAttribute", aliases.setAttribute],
-      ["bindText", aliases.bindText], ["bindProperty", aliases.bindProperty],
-      ["bindAttribute", aliases.bindAttribute], ["bindClass", aliases.bindClass],
-      ["listen", aliases.listen], ["createRegion", aliases.createRegion],
-      ["bindConditionalRegion", aliases.bindConditionalRegion],
-      ["bindKeyedRegion", aliases.bindKeyedRegion]
-    ];
-    const containsStyle = (nodes: readonly IRNode[]): boolean => nodes.some(node => {
-      if (node.kind === "PropertyBinding" && node.target === "style") return true;
-      if (node.kind === "StaticElement") return containsStyle(node.children);
-      if (node.kind === "ConditionalBlock") return containsStyle(node.whenTrue) || containsStyle(node.whenFalse);
-      if (node.kind === "KeyedLoop") return containsStyle(node.body);
-      if (node.kind === "ComponentCall") return containsStyle(node.children ?? []) ||
-        (node.slots?.some(slot => containsStyle(slot.children)) ?? false);
-      return false;
-    });
-    if (containsStyle(optimized.nodes)) {
-      domBindings.push(["setStyle", aliases.setStyle]);
-      domBindings.push(["bindStyle", aliases.bindStyle]);
-    }
-    // Keep old compiled consumers ABI-compatible: only ref-using modules
-    // import the new opt-in helper, never unrelated TSX modules.
-    if (containsRef(optimized.nodes)) {
-      domBindings.push(["bindMountedRef", aliases.bindMountedRef]);
-    }
-    if (containsSlot(optimized.nodes)) {
-      domBindings.push(["createOwnedNativeSlot", aliases.createOwnedNativeSlot]);
-      domBindings.push(["mountOwnedSlot", aliases.mountOwnedSlot]);
-    }
-    const dom = runtimeImport("@zaakiyjs/dom/compiler", domBindings);
-    const needsKeyed = (nodes: readonly IRNode[]): boolean => nodes.some(node => {
-      if (node.kind === "KeyedLoop") return true;
-      if (node.kind === "ComponentCall") return needsKeyed(node.children ?? []) ||
-        (node.slots?.some(slot => needsKeyed(slot.children)) ?? false);
-      if (node.kind === "StaticElement") return needsKeyed(node.children);
-      if (node.kind === "ConditionalBlock") return needsKeyed(node.whenTrue) || needsKeyed(node.whenFalse);
-      return false;
-    });
-    const signalImport = needsKeyed(optimized.nodes)
-      ? [runtimeImport("@zaakiyjs/signals", [["signal", aliases.signal]])] : [];
-    const core = runtimeImport("@zaakiyjs/core", [
-      ["getOwner", aliases.getOwner], ["createOwner", aliases.createOwner],
-      ["initializeOwnedComponent", aliases.initializeOwnedComponent]
-    ]);
     const statements = [...visited.statements];
     let afterDependencies = 0;
     for (let index = 0; index < statements.length; index++) {
@@ -576,7 +725,7 @@ export function emitJavaScript(request: CompileRequest, analysis: Analysis,
           (ts.isExportDeclaration(item) && item.moduleSpecifier))) afterDependencies = index + 1;
     }
     return ts.factory.updateSourceFile(visited, [
-      ...statements.slice(0, afterDependencies), dom, core, ...signalImport,
+      ...statements.slice(0, afterDependencies), ...imports,
       ...statements.slice(afterDependencies)
     ]);
   };

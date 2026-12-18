@@ -32,6 +32,10 @@ The compiler result is ordered arrays of JS and CSS assets, diagnostics, optiona
 - Static class utility token discovery (metadata only, not CSS generation).
 - Impure **nonreactive** expressions evaluated once at setup; reactive expressions containing unknown calls fail closed.
 - Hygienic generated identifiers, stable ESM import ordering, and no browser DOM/helper imports for TSX modules without JSX.
+- Generated modules import only the runtime helpers referenced by emitted JavaScript, including those in nested component, slot, conditional and keyed factories. Static native subtrees retain the owner guard but do not import unused binding helpers or signals.
+- Proven static primitive attribute/property writes omit redundant value temporaries and null checks. String coercion remains observable for non-null string-valued DOM/CSS sinks, and all writes continue through the validating runtime helpers. Unknown expressions and reactive bindings are unchanged.
+- Bounded compile-time folding of primitive literals, parenthesized expressions, finite numeric arithmetic, unary numeric/boolean operations and string-literal concatenation removes redundant value temporaries. Unknown reads, calls, non-finite calculations and user-defined coercion are never evaluated by the compiler.
+- Repeated native leaf templates with at least eight identical tag/namespace and ordered static-literal sink shapes (at least two sinks per leaf) reuse local construction code. Different literal values become parameters and identical values remain in the factory. Every call creates new native DOM nodes through the existing validating ABI; no shared mutable nodes, HTML injection, template cloning, new runtime dependencies, or cross-owner hoisting. Sparse shapes, unknown expressions, refs, event handlers, components and reactive bindings continue through the original path.
 - Conservative reactivity detection for aliased and nested `.value` reads; actual dependencies are dynamically tracked by the runtime.
 
 Example:
@@ -43,6 +47,12 @@ Example:
     }
 
 Generated output imports helpers from @zaakiyjs/dom/compiler and owners from @zaakiyjs/core. DOM text is created via createText, updated via bindText, and never inserted via innerHTML. This is an **ABI consumer**, not a working browser preview while the M1 core/signals/DOM packages are being developed.
+
+Precise helper imports reduce generated module overhead and reliance on bundler tree shaking, but do not alone guarantee a smaller production bundle: unused named imports can already be removed by ESM-aware bundlers. Measure minified route payloads separately from standalone compiler output.
+
+### Repeated construction fixture
+
+Compared with the preceding literal-helper specialization in PR #116, compiling 30 repeated SVG paths with one varying path and three constant attributes, then minifying the standalone generated module with the pinned Vite/esbuild dependency, reduced the minified module from 4,194 to 1,708 bytes and gzip from 891 to 590 bytes. On the pinned portfolio's FigmaIllustrations.tsx (revision 2904afc957cbab93e94d79bf5ad8e4d124dd201b), isolated minified output was 44,654 → 42,871 bytes and gzip 7,454 → 7,319 bytes. These are controlled module-level figures, not complete production bundle sizes or browser performance measurements. The optimization intentionally does not specialize smaller groups because earlier trials increased compressed output on this consumer despite reducing raw JS. Actual compression and runtime costs are application-dependent; browser and production certification remain separate gates.
 
 ## Explicit unsupported behavior
 

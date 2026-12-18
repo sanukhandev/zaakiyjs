@@ -7,6 +7,7 @@ import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { TextEncoder } from "node:util";
+import { brotliCompressSync, gzipSync } from "node:zlib";
 import { build } from "vite";
 import { compileDataServer, compileRegionServer } from "../../../compiler/dist/index.js";
 import { buildVerifiedManifestV1 } from "../../dist/build.js";
@@ -266,3 +267,83 @@ await writeFile(join(distDir,"h4.html"),
   '</div><script type="module" src="./h4.js"></script></body></html>');
 console.log(JSON.stringify({h4Route,markerId:h4Compiled.hydrationPlan.markerId,
   buildId:h4Manifest.buildId,htmlBytes:h4Response.body.length}));
+
+// Progressive activation has its own document and bundle, so the existing
+// eager hydration timing and mutation evidence are unchanged.
+const deferredCode = [
+  'import { createRegionEventResolver } from "./h4-generated-events.js";',
+  'import { createHydrationTransitionCoordinator, deferRouteHydration, hydrateRegionPageWithState } from "@zaakiyjs/ssr/client";',
+  'import { signal } from "@zaakiyjs/signals";',
+  "const plan="+JSON.stringify(h4Compiled.hydrationPlan)+";",
+  "const manifest="+JSON.stringify(h4Manifest)+";",
+  "const envelope="+JSON.stringify(h4Envelope)+";",
+  "const serialized="+JSON.stringify(h4SerializedState)+";",
+  'const container=document.querySelector("#app");',
+  'const input=container.querySelector("input");',
+  'const nodes=[...container.querySelectorAll("*")];',
+  'const transitions=createHydrationTransitionCoordinator();',
+  'input.value="before activation";input.focus();',
+  'let initialized=0,released=0,clicks=0,mutations=0,error=null,deferred;',
+  'const activate=trigger=>{',
+  '  const transaction=transitions.start("products");',
+  '  deferred=deferRouteHydration({container,routeId:"products",transaction,trigger,',
+  '    attach:routeSignal=>{',
+  '      const observer=new MutationObserver(()=>{});',
+  '      observer.observe(container,{subtree:true,childList:true,attributes:true,characterData:true});',
+  '      try {return hydrateRegionPageWithState(container,plan,envelope,manifest,"products",serialized,publicState=>{',
+  '        initialized++;const state=signal(publicState);',
+  '        return {signal:routeSignal,read:path=>state.value[path[0]],disposeState:()=>{released++;},',
+  '          resolveEvent:createRegionEventResolver({onPress:()=>{clicks++;}})};',
+  '      });}finally{mutations+=observer.takeRecords().length;observer.disconnect();}',
+  '    },onError:cause=>{error=String(cause);}',
+  '  });',
+  '};',
+  'activate({kind:"interaction",target:container});',
+  'window.__zaakiyDeferred={ready:true,get state(){return deferred.state;},get initialized(){return initialized;},',
+  '  get released(){return released;},get clicks(){return clicks;},get mutations(){return mutations;},',
+  '  get identity(){return nodes.every((node,i)=>node===container.querySelectorAll("*")[i]);},',
+  '  get focus(){return document.activeElement===input && input.value==="before activation";},get error(){return error;},',
+  '  supersede(){transitions.start("other");},armVisible(){activate({kind:"visible",target:container});},',
+  '  dispose(){transitions.dispose();}',
+  '};'
+].join("\n");
+const deferredEntry=join(fixtureDir,"deferred-entry.ts");
+await writeFile(deferredEntry,deferredCode);
+await build({
+  configFile:false,root,publicDir:false,logLevel:"warn",
+  build:{outDir:distDir,emptyOutDir:false,minify:"esbuild",
+    lib:{entry:deferredEntry,formats:["es"],fileName:"deferred"}}
+});
+await writeFile(join(distDir,"deferred.html"),
+  '<!doctype html><html><head><meta charset="utf-8"><title>Explicit deferred hydration</title>'+
+  '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; script-src &apos;self&apos;; style-src &apos;self&apos;; base-uri &apos;none&apos;"></head>'+
+  '<body><div id="app">'+h4Response.body+
+  '</div><script type="module" src="./deferred.js"></script></body></html>');
+
+// Opt-in export isolation: the scheduler must compose with a compiler-selected
+// flat entry without pulling the generic region or boundary attachment paths
+// into that payload. This is a real minified Vite build, not a source grep.
+const deferredFlatEntry=join(fixtureDir,"deferred-flat-entry.ts");
+await writeFile(deferredFlatEntry,
+  'export { hydrateFlatPage } from "@zaakiyjs/ssr/client/flat";\n'+
+  'export { deferRouteHydration } from "@zaakiyjs/ssr/client";\n');
+const deferredFlat=await build({
+  configFile:false,root,publicDir:false,logLevel:"warn",
+  build:{write:false,minify:"esbuild",
+    lib:{entry:deferredFlatEntry,formats:["es"],fileName:"deferred-flat"}}
+});
+const flatChunk=(Array.isArray(deferredFlat)?deferredFlat:[deferredFlat])
+  .flatMap(result=>result.output??[]).find(output=>output.type==="chunk");
+if(!flatChunk) throw new Error("Deferred flat Vite bundle missing");
+const flatModules=Object.keys(flatChunk.modules).map(id=>id.replaceAll("\\","/"));
+if(!flatModules.some(id=>id.endsWith("/hydrate-flat.js")) ||
+   !flatModules.some(id=>id.endsWith("/hydration-deferred.js")) ||
+   flatModules.some(id=>/\/(hydrate-region|hydrate-region-state|hydration-boundary)\.js$/.test(id)))
+  throw new Error("Deferred flat hydration retained an unneeded generic attachment path");
+await writeFile(join(distDir,"deferred-flat-bundle.json"),JSON.stringify({
+  schemaVersion:1,
+  rawBytes:Buffer.byteLength(flatChunk.code),
+  gzipBytes:gzipSync(flatChunk.code).length,
+  brotliBytes:brotliCompressSync(flatChunk.code).length,
+  ssrModules:flatModules.filter(id=>id.includes("/packages/ssr/dist/")).map(id=>id.split("/dist/").at(-1))
+},null,2)+"\n");

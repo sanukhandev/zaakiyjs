@@ -10,4 +10,6 @@
 - Introduce frozen P3 v1 server request/response contracts and trusted manifest registration.
 - Implement per-request Core owner, Router matching, bounded SSG, scoped in-memory cache and authenticated invalidation bridge.
 - Implement safe hydration data serialization and browser-side read-only marker validation.
-- Explicitly defer compiler server rendering, hydration adoption and component streaming.
+- Add opt-in, route-transaction/owner-scoped `deferRouteHydration` and `deferOwnedBoundaryHydration` with manual, idle, visible and interaction prewarming, fail-closed activation and deterministic cancellation.
+- Release owned-boundary adoption reservations and signal listeners on direct parent disposal; roll back a recovery aborted during mount.
+- General-purpose compiler server execution and unrestricted component streaming remain out of scope.

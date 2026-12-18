@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
-import { runInNewContext } from "node:vm";
+import { runInNewContext, Script } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { compile, optimizeIR, parseToIR, validateIR } from "../src/index.js";
 
@@ -114,6 +114,281 @@ function execute(source: string, entry: string, globals: Record<string, unknown>
 function allText(node: FakeNode): string {
   return "kind" in node ? node.data : node.children.map(allText).join("");
 }
+
+/** Inspect only compiler-injected aliased imports, not source-authored imports. */
+function generatedImports(code: string, module: string): string[] {
+  return [...code.matchAll(/import\s*\{([^}]+)\}\s*from\s*"([^"]+)"/g)]
+    .filter(match => match[2] === module)
+    .flatMap(match => [...match[1]!.matchAll(/(\w+)\s+as\s+__z\w+/g)].map(alias => alias[1]!));
+}
+
+describe("precise compiler runtime imports", () => {
+  it("emits only the helpers used by a static native subtree", () => {
+    const source = 'function App() { return <main>Hello</main>; }';
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(generatedImports(code, "@zaakiyjs/dom/compiler")).toEqual(["createElement", "createText"]);
+    expect(generatedImports(code, "@zaakiyjs/core")).toEqual(["getOwner"]);
+    expect(code).not.toContain("@zaakiyjs/signals");
+    expect(allText(execute(source, "App").root)).toBe("Hello");
+  });
+
+  it("retains owner initialization without a DOM import in a component-only module", () => {
+    const source = 'declare function Widget(): import("@zaakiyjs/core").ViewNode; function App(){return <Widget />;}';
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code).not.toContain("@zaakiyjs/dom/compiler");
+    expect(generatedImports(code, "@zaakiyjs/core")).toEqual([
+      "getOwner", "createOwner", "initializeOwnedComponent"
+    ]);
+    expect(code).not.toContain("@zaakiyjs/signals");
+  });
+
+  it("keeps hygienic aliases and preserves property, attribute and text evaluation order", () => {
+    const source = [
+      'declare function read(label: string): string;',
+      'function App() { const __zSetAttribute = "user";',
+      'return <main title={read(__zSetAttribute)}><input value={read("property")} />{read("text")}</main>; }'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(generatedImports(code, "@zaakiyjs/dom/compiler")).toEqual([
+      "createElement", "createText", "setProperty", "setAttribute"
+    ]);
+    expect(code).toMatch(/setAttribute as __zSetAttribute_\d+/);
+    const reads: string[] = [];
+    const {root, elements} = execute(source, "App", {read: (label: string) => {
+      reads.push(label); return label;
+    }});
+    expect(reads).toEqual(["user", "property", "text"]);
+    expect(allText(root)).toBe("text");
+    expect(elements[0]?.attributes.title).toBe("user");
+    expect(elements[1]?.properties.value).toBe("property");
+  });
+
+  it("does not import helpers for a removed literal branch", () => {
+    const source = 'function App() { return <main>{false ? <button onClick={() => {}}>Unused</button> : <span>Live</span>}</main>; }';
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(generatedImports(code, "@zaakiyjs/dom/compiler")).toEqual(["createElement", "createText"]);
+    expect(code).not.toContain("Unused");
+    expect(allText(execute(source, "App").root)).toBe("Live");
+  });
+
+  it("includes helpers used only inside nested keyed and conditional factories", () => {
+    const source = [
+      'import {For} from "@zaakiyjs/core";',
+      'const rows = [{id: 1, label: "row", active: true}];',
+      'function App(){return <ul><For each={rows} by={row => row.id}>{row =>',
+      '<li>{row.active ? <button onClick={() => row.id}>{row.label}</button> : <span>inactive</span>}</li>',
+      '}</For></ul>;}'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(generatedImports(code, "@zaakiyjs/dom/compiler")).toEqual([
+      "createElement", "createText", "bindText", "listen", "createRegion",
+      "bindConditionalRegion", "bindKeyedRegion"
+    ]);
+    expect(generatedImports(code, "@zaakiyjs/core")).toEqual(["getOwner"]);
+    expect(generatedImports(code, "@zaakiyjs/signals")).toEqual(["signal"]);
+  });
+});
+
+describe("conservative literal attribute emission", () => {
+  it("removes temporary variables and dead coercion branches for literal markup", () => {
+    const source = 'function App(){return <main title="literal" data-null={null} data-false={false} data-number={3}><input value="ready" /></main>;}';
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code).not.toContain("__z_value_");
+    expect(code).toMatch(/__zSetAttribute\(\w+, "title", String\(\(?["']literal["']\)?\)\)/);
+    expect(code).toMatch(/__zSetAttribute\(\w+, "data-null", null\)/);
+    expect(code).toMatch(/__zSetProperty\(\w+, "value", \(?["']ready["']\)?\)/);
+    const {elements} = execute(source, "App");
+    expect(elements[0]?.attributes).toEqual({
+      title: "literal", "data-null": null, "data-false": "false", "data-number": "3"
+    });
+    expect(elements[1]?.properties.value).toBe("ready");
+  });
+
+  it("preserves observable coercion through String and evaluates dynamic values exactly once", () => {
+    const source = [
+      'declare function record(value: unknown): string;',
+      'function App(){ const String = record;',
+      'return <main title="literal" data-null={null} data-dynamic={record("dynamic")} data-false={false} />; }'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    expect(result.js[0]!.code).toMatch(/__zSetAttribute\(\w+, "title", String\(\(?["']literal["']\)?\)\)/);
+    const calls: unknown[] = [];
+    const {elements} = execute(source, "App", {record: (value: unknown) => {
+      calls.push(value);return String(value);
+    }});
+    expect(calls).toEqual(["literal", "dynamic", "dynamic", false]);
+    expect(elements[0]?.attributes).toEqual({
+      title: "literal", "data-null": null, "data-dynamic": "dynamic", "data-false": "false"
+    });
+  });
+});
+
+describe("repeated literal native construction specialization", () => {
+  const paths = (count: number): string => Array.from({ length: count }, (_, index) =>
+    `<path d="M${index} 0 L${index} 10" fill="none" stroke="red" />`).join("");
+
+  it("shares construction code, not nodes, with one validating sink call per original attribute", () => {
+    const source = `function App(){return <svg>${paths(8)}<path d="separate" fill="none" /></svg>;}`;
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code.match(/const __z_static_leaf_\d+ =/g)).toHaveLength(1);
+    expect(code.match(/= __z_static_leaf_\d+\(/g)).toHaveLength(8);
+    expect(code.match(/__zCreateElement\("path", "svg"\)/g)).toHaveLength(2);
+    expect(result.irVersion).toBe(1);
+    expect(compile({ fileName, source })).toEqual(result);
+    const { root, elements } = execute(source, "App");
+    const children = elements.filter(element => element.tag === "path");
+    expect(children).toHaveLength(9);
+    expect(new Set(children).size).toBe(9);
+    expect("children" in root && root.children).toEqual(children);
+    expect(children.every(child => child.namespace === "svg")).toBe(true);
+    for (let index = 0; index < 8; index++) {
+      expect(children[index]?.attributes).toEqual({
+        d: `M${index} 0 L${index} 10`, fill: "none", stroke: "red"
+      });
+    }
+  });
+
+  it("retains order, exactly-once coercion, null removal and property literals", () => {
+    const source = [
+      'declare function record(value: unknown): string;',
+      'function App(){const String = record;',
+      'return <main>',
+      ...Array.from({ length: 8 }, (_, index) =>
+        `<input title="item${index}" data-null={null} data-active={false} value={${index}} />`),
+      '</main>; }'
+    ].join("");
+    const calls: unknown[] = [];
+    const { elements } = execute(source, "App", { record: (value: unknown) => {
+      calls.push(value); return String(value);
+    } });
+    expect(calls).toEqual(Array.from({ length: 8 }, (_, index) => ["item" + index, false]).flat());
+    expect(elements.slice(1).map(element => element.properties.value)).toEqual([0,1,2,3,4,5,6,7]);
+    expect(elements.slice(1).every(element => element.attributes["data-null"] === null)).toBe(true);
+    const code = compile({ fileName, source }).js[0]!.code;
+    expect(code.match(/const __z_static_leaf_\d+ =/g)).toHaveLength(1);
+    expect(code).not.toContain("innerHTML");
+    expect(code).not.toContain("cloneNode");
+  });
+
+  it("avoids small, event, dynamic, reactive, ref and mixed sink-order shapes", () => {
+    const sparse = compile({ fileName, source: `function App(){return <svg>${paths(7)}</svg>;}` });
+    expect(sparse.js[0]?.code).not.toContain("__z_static_leaf_");
+    const repeated = Array.from({ length: 8 }, () =>
+      '<button title="label" aria-label="button" onClick={() => {}}>Text</button>' +
+      '<input title="label" value={value.value} />' +
+      '<input title="label" ref={(_node: HTMLInputElement | null) => {}} />' +
+      '<input title={read()} data-kind="dynamic" />').join("");
+    const dynamic = compile({ fileName, source: [
+      signalDecl, 'declare function read(): string;',
+      `function App(){const value=signal("test");return <main>${repeated}</main>;}`
+    ].join("\n") });
+    expect(dynamic.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    expect(dynamic.js[0]?.code).not.toContain("__z_static_leaf_");
+    expect(dynamic.js[0]?.code.match(/__zBindMountedRef\(/g)).toHaveLength(8);
+    expect(dynamic.js[0]?.code.match(/__zListen\(/g)).toHaveLength(8);
+    expect(dynamic.js[0]?.code.match(/__zBindProperty\(/g)).toHaveLength(8);
+  });
+
+  it("specializes isolated dynamic branches without hoisting allocation outside the branch", () => {
+    const source = [
+      signalDecl,
+      `function App(){const visible=signal(false);return <main>{visible.value ? <svg>${paths(8)}</svg> : <p>Off</p>}</main>;}`
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code.match(/const __z_static_leaf_\d+ =/g)).toHaveLength(1);
+    expect(code.indexOf("const __z_static_leaf_")).toBeGreaterThan(code.indexOf("__zBindConditionalRegion("));
+    expect(new Script(code.replace(/^import .*$/gm, ""))).toBeDefined();
+  });
+});
+
+describe("bounded primitive constant folding", () => {
+  it("simplifies finite arithmetic and parentheses while retaining observable String coercion", () => {
+    const source = [
+      'declare function record(value: unknown): string;',
+      'function App(){const String = record;',
+      'return <main data-power={(2+3)*4} data-bool={!0} data-zero={-(0)} data-string={("a"+"b")}>',
+      '<input value={(0x10+1)} />{(12/4)}{(!true)}{(null)}{-(0)}</main>; }'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code).not.toContain("__z_value_");
+    expect(code).toContain('String(20)');
+    expect(code).toContain('String(-0)');
+    expect(code).toMatch(/__zSetProperty\(\w+, "value", 17\)/);
+    const calls: unknown[] = [];
+    const { root, elements } = execute(source, "App", { record: (value: unknown) => {
+      calls.push(value); return String(value);
+    } });
+    expect(calls).toEqual([20, true, -0, "ab", 3, -0]);
+    expect(Object.is(calls[2], -0)).toBe(true);
+    expect(Object.is(calls[5], -0)).toBe(true);
+    expect(elements[1]?.properties.value).toBe(17);
+    expect(allText(root)).toBe("\n30");
+  });
+
+  it("does not evaluate calls, object conversion or non-finite arithmetic", () => {
+    const source = [
+      'declare function record(value: string): number;',
+      'function App(){return <main data-value={record("called")+1} data-ratio={1/0}>{record("text")}{0/0}</main>; }'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(code).toContain('record("called") + 1');
+    expect(code).toContain("1 / 0");
+    expect(code).toContain("0 / 0");
+    const calls: string[] = [];
+    const { root, elements } = execute(source, "App", { record: (value: string) => {
+      calls.push(value); return 4;
+    } });
+    expect(calls).toEqual(["called","text"]);
+    expect(elements[0]?.attributes).toEqual({ "data-value": "5", "data-ratio": "Infinity" });
+    expect(allText(root)).toBe("4NaN");
+  });
+});
+
+describe("generated JSX comment and token provenance", () => {
+  it("does not leak unrelated source comments into generated arrow tokens", () => {
+    // The padding places a source comment at the synthetic positions of
+    // generated keyed-loop parameters and => tokens. These positions refer
+    // to a separate parsed source and must never index the original TSX.
+    const source = [
+      'const rows = [{id: 1}];',
+      'function App(){return <ul class="a">',
+      ' {rows.map(row => <li key={row.id}>{row.id}</li>)}',
+      '</ul>;}',
+      'function Other(){',
+      " ".repeat(302),
+      ' // Keep this comment outside generated JSX',
+      ' const next = 2; return next;',
+      '}'
+    ].join("\n");
+    const result = compile({ fileName, source });
+    expect(result.diagnostics.filter(d => d.severity === "error")).toEqual([]);
+    const code = result.js[0]!.code;
+    expect(() => new Script(code.replace(/^import .*$/gm, ""))).not.toThrow();
+    expect(code.match(/Keep this comment outside generated JSX/g)).toHaveLength(1);
+    expect(code).toMatch(/\/\/ Keep this comment outside generated JSX\s+const next = 2/);
+  });
+});
 
 describe("TSX-to-DOM compiler safe vertical slice", () => {
   it("does not capture user variables with generated local DOM or owner names", () => {

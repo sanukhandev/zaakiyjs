@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import traceback
 from playwright.sync_api import Page, expect, sync_playwright
@@ -95,15 +96,34 @@ def guard_denial_and_redirect(page: Page) -> None:
 
 
 def lazy_module_and_cleanup(page: Page) -> None:
+    assert metrics(page)["lazyModuleEvaluations"] == 0
     page.locator("#nav-lazy").click()
     expect(page.locator("#lazy-page h2")).to_have_text("Lazy module loaded")
     state = metrics(page)
-    assert state["lazySetup"] == 1, state
+    assert state["lazySetup"] == 1 and state["lazyModuleEvaluations"] == 1, state
     assert navigate(page, "/app/products/sibling")["status"] == "committed"
     expect(page.locator("#product-heading")).to_have_text("Product sibling")
     state = metrics(page)
     assert state["lazyCleanup"] == 1 and state["shellSetup"] == 1, state
     assert state["announcements"][-1] == "/app/products/sibling", state
+
+
+def prefetch_module_on_focus(page: Page) -> None:
+    lazy_chunk = re.compile(r"/assets/LazyPage-[^/]+\.js(?:\?|$)")
+    initial_resources = page.evaluate("performance.getEntriesByType('resource').map(entry => entry.name)")
+    assert not any(lazy_chunk.search(url) for url in initial_resources), initial_resources
+    assert metrics(page)["lazyModuleEvaluations"] == 0
+    with page.expect_request(lazy_chunk):
+        page.locator("#prefetch-lazy").focus()
+    page.wait_for_function("window.__zaakiyRouter.metrics.lazyModuleEvaluations === 1")
+    assert metrics(page)["lazySetup"] == 0
+    assert page.url.endswith("/app/")
+    expect(page.locator("#home-page")).to_be_visible()
+    expect(page.locator("#lazy-page")).to_have_count(0)
+    assert navigate(page, "/app/lazy")["status"] == "committed"
+    expect(page.locator("#lazy-page h2")).to_have_text("Lazy module loaded")
+    state = metrics(page)
+    assert state["lazyModuleEvaluations"] == 1 and state["lazySetup"] == 1, state
 
 
 def cancel_stale_loader(page: Page) -> None:
@@ -178,6 +198,7 @@ CASES = (
     ("history_popstate", history_popstate),
     ("guard_denial_and_redirect", guard_denial_and_redirect),
     ("lazy_module_and_cleanup", lazy_module_and_cleanup),
+    ("prefetch_module_on_focus", prefetch_module_on_focus),
     ("cancel_stale_loader", cancel_stale_loader),
     ("inert_params_and_unsafe_targets", inert_params_and_unsafe_targets),
     ("owner_disposal", owner_disposal),

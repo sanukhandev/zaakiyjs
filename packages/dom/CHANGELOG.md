@@ -5,6 +5,11 @@
 
 # @zaakiyjs/dom changelog
 
+## Unreleased — patch intent
+
+- Reuse the render effect disposal closure for manual and owner cleanup so changing the public binding handle cannot leak its effect.
+- No public API or dependency changes.
+
 ## 0.0.0 — M0 baseline (unreleased)
 
 - Contract-only package scaffold. No production API is implemented or published.

@@ -116,6 +116,54 @@ describe("Zaakiy CSS compiler", () => {
     expect(compact.css).not.toContain("tailwind");
     expect(compact.sourceMap).toBeUndefined(); // No misleading TSX-origin map is generated.
   });
+  it("compacts adjacent equal media wrappers without reordering responsive utilities", () => {
+    const result = compile("sm:p-4", "sm:px-2", "md:p-2", "sm:p-2", "md:p-4");
+    const root = postcss.parse(result.css);
+    const media: string[] = [];
+    root.walkAtRules("media", at => {
+      if (at.params.startsWith("(min-width:")) media.push(at.params);
+    });
+    expect(media).toEqual(["(min-width:640px)", "(min-width:768px)"]);
+    expect(result.css).toContain("@media (min-width:640px){.sm\\:p-2{padding:var(--z-space-2)}.sm\\:p-4{padding:var(--z-space-4)}.sm\\:px-2{");
+    expect(result.metrics?.generatedBytes).toBe(new TextEncoder().encode(result.css).length);
+  });
+  it("preserves ordered rule contexts and declarations across compact media, dark, state and reduced-motion output", () => {
+    const tokens = source(
+      "sm:p-2", "sm:p-4", "sm:px-2", "sm:dark:transition",
+      "sm:dark:animate-fade-in", "sm:focus-visible:outline", "sm:select-none",
+      "md:p-4", "md:p-2", "dark:bg-primary", "dark:animate-fade-in", "dark:transition",
+      "dark:hover:bg-primary"
+    );
+    function orderedRules(css: string): unknown[] {
+      const rules: unknown[] = [];
+      postcss.parse(css).walkRules(rule => {
+        const contexts: string[] = [];
+        for (let parent = rule.parent; parent && parent.type !== "root"; parent = parent.parent) {
+          if (parent.type === "atrule") contexts.unshift(parent.name + " " + parent.params);
+        }
+        rules.push({
+          contexts,
+          selector: rule.selector,
+          declarations: rule.nodes.filter(node => node.type === "decl")
+            .map(node => [node.prop, node.value, Boolean(node.important)])
+        });
+      });
+      return rules;
+    }
+    for (const cfg of [config, { ...config, targets: { safari: 14 } }]) {
+      const request = { config: cfg, tokens };
+      const expanded = compileStyles({ ...request, minify: false });
+      const compact = compileStyles({ ...request, minify: true });
+      expect(orderedRules(compact.css)).toEqual(orderedRules(expanded.css));
+      expect(compact.diagnostics).toEqual(expanded.diagnostics);
+      expect(compact.tokenIds).toEqual(expanded.tokenIds);
+      expect(compact.sourceMap).toBeUndefined();
+      const reordered = compileStyles({ ...request, tokens: [...tokens].reverse(), minify: true });
+      expect(compact.css).toBe(reordered.css);
+      expect(compact.css).toContain("@media (prefers-reduced-motion:reduce)");
+      expect(compact.css).toContain("@media (prefers-color-scheme:dark) and (prefers-reduced-motion:reduce)");
+    }
+  });
   it("orders custom breakpoint rules by actual CSS width, not insertion order", () => {
     const cfg: StyleConfig = { ...config, brand: { ...config.brand, breakpoints: { desktop: "1200px", tablet: "800px" } } };
     const output = compileStyles({ config: cfg, tokens: source("lg:p-6", "desktop:p-8", "tablet:p-2", "md:p-4"), minify: true }).css;

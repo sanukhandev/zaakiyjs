@@ -5,6 +5,11 @@
 
 # @zaakiyjs/core changelog
 
+## Unreleased — patch intent
+
+- Avoid allocating empty provider maps during context lookups; preserve owner visibility and cleanup semantics.
+- No public API or dependency changes.
+
 ## 0.0.0 — M0 baseline (unreleased)
 
 - Contract-only package scaffold. No production API is implemented or published.

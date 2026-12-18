@@ -1,0 +1,1107 @@
+{
+  "root": "portfolio",
+  "files": [
+    {
+      "file": "assets/index-CoqKvRRE.js",
+      "sha256": "1e7d4003b438c75f1d0335ba3a26c441df069f653c248ccbf66d072a6e5ef5f6",
+      "raw": 598520,
+      "gzip": 160976,
+      "brotli": 120169,
+      "entry": true,
+      "imports": [],
+      "dynamicImports": [],
+      "css": [
+        "assets/index-CsnTNXZh.css"
+      ]
+    },
+    {
+      "file": "assets/index-CsnTNXZh.css",
+      "raw": 31778,
+      "gzip": 6570,
+      "brotli": 5699
+    },
+    {
+      "file": "assets/zaakiy-styles.css",
+      "raw": 1604,
+      "gzip": 603,
+      "brotli": 519
+    }
+  ],
+  "modules": [
+    {
+      "id": "src/data/seo-pages.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 107236,
+      "renderedLength": 106305,
+      "renderedExports": [
+        "FAQ_ITEMS",
+        "AUTHORITY_PAGES",
+        "getAuthorityPageBySlug",
+        "getAuthorityPagesBySection"
+      ],
+      "removedExports": [],
+      "transformedBytes": 106510
+    },
+    {
+      "id": "src/components/FigmaIllustrations.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 24382,
+      "renderedLength": 99362,
+      "renderedExports": [
+        "HeroBoyIllustration",
+        "AboutBoyIllustration",
+        "CaseStudyDiagram"
+      ],
+      "removedExports": [],
+      "transformedBytes": 103774
+    },
+    {
+      "id": "src/pages/HomePage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 19820,
+      "renderedLength": 76707,
+      "renderedExports": [
+        "HomePage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 80527
+    },
+    {
+      "id": "src/data/case-studies.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 69055,
+      "renderedLength": 68952,
+      "renderedExports": [
+        "CASE_STUDIES",
+        "getCaseStudyBySlug"
+      ],
+      "removedExports": [],
+      "transformedBytes": 84868
+    },
+    {
+      "id": "src/pages/AuthorityPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 15038,
+      "renderedLength": 57218,
+      "renderedExports": [
+        "AuthorityPage",
+        "HubIndexPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 60074
+    },
+    {
+      "id": "src/pages/CaseStudyPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 12036,
+      "renderedLength": 45295,
+      "renderedExports": [
+        "CaseStudyPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 47656
+    },
+    {
+      "id": "src/pages/ToolsPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 14089,
+      "renderedLength": 33723,
+      "renderedExports": [
+        "ToolsIndexPage",
+        "ToolWorkbenchPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 35595
+    },
+    {
+      "id": "src/components/AskSanuWidget.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 13777,
+      "renderedLength": 33193,
+      "renderedExports": [
+        "AskSanuWidget"
+      ],
+      "removedExports": [],
+      "transformedBytes": 35160
+    },
+    {
+      "id": "src/pages/BlogPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 11803,
+      "renderedLength": 31254,
+      "renderedExports": [
+        "BlogPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 33264
+    },
+    {
+      "id": "src/pages/WorkPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 8624,
+      "renderedLength": 29319,
+      "renderedExports": [
+        "WorkPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 31199
+    },
+    {
+      "id": "src/pages/AboutPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 6586,
+      "renderedLength": 24926,
+      "renderedExports": [
+        "AboutPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 26472
+    },
+    {
+      "id": "src/components/ContactSection.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 8783,
+      "renderedLength": 24374,
+      "renderedExports": [
+        "ContactSection"
+      ],
+      "removedExports": [],
+      "transformedBytes": 26100
+    },
+    {
+      "id": "src/data/legacy-projects.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 24608,
+      "renderedLength": 24085,
+      "renderedExports": [
+        "LEGACY_EXTRA_CASE_STUDIES",
+        "LEGACY_PROJECT_SLUG_MAP",
+        "getProjectByAnySlug"
+      ],
+      "removedExports": [],
+      "transformedBytes": 28969
+    },
+    {
+      "id": "src/App.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 9169,
+      "renderedLength": 23897,
+      "renderedExports": [
+        "App"
+      ],
+      "removedExports": [],
+      "transformedBytes": 25889
+    },
+    {
+      "id": "src/pages/BlogArticlePage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 6927,
+      "renderedLength": 21896,
+      "renderedExports": [
+        "BlogArticlePage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 23641
+    },
+    {
+      "id": "src/components/Icons.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 5574,
+      "renderedLength": 19980,
+      "renderedExports": [
+        "SocialIcon",
+        "ExpertiseIcon",
+        "DownloadIcon",
+        "ExternalIcon",
+        "MenuIcon"
+      ],
+      "removedExports": [],
+      "transformedBytes": 22128
+    },
+    {
+      "id": "src/seo/registry.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 23669,
+      "renderedLength": 18757,
+      "renderedExports": [
+        "PERSON_ENTITY_ID",
+        "WEBSITE_ENTITY_ID",
+        "PROFILE_ENTITY_ID",
+        "buildPersonEntity",
+        "buildWebsiteEntity",
+        "resolveSeoEntry"
+      ],
+      "removedExports": [
+        "getMasterSeoInventory"
+      ],
+      "transformedBytes": 22264
+    },
+    {
+      "id": "src/data/generated/dev-articles.json",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 20894,
+      "renderedLength": 18407,
+      "renderedExports": [
+        "articles",
+        "default"
+      ],
+      "removedExports": [
+        "syncedAt",
+        "source"
+      ],
+      "transformedBytes": 18576
+    },
+    {
+      "id": "src/data/blog-posts.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 17069,
+      "renderedLength": 16180,
+      "renderedExports": [
+        "ORIGINAL_ARTICLES",
+        "ALL_BLOG_ARTICLES",
+        "getBlogArticleBySlug"
+      ],
+      "removedExports": [],
+      "transformedBytes": 16262
+    },
+    {
+      "id": "src/data/archive.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 16125,
+      "renderedLength": 16049,
+      "renderedExports": [
+        "PROJECT_ARCHIVE"
+      ],
+      "removedExports": [],
+      "transformedBytes": 18687
+    },
+    {
+      "id": "src/components/Navbar.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 5917,
+      "renderedLength": 15914,
+      "renderedExports": [
+        "Navbar"
+      ],
+      "removedExports": [],
+      "transformedBytes": 17336
+    },
+    {
+      "id": "node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/regions.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 29510,
+      "renderedLength": 15645,
+      "renderedExports": [
+        "createRegion",
+        "bindKeyedRegion"
+      ],
+      "removedExports": [
+        "bindConditionalRegion",
+        "bindExitAwareConditionalRegion",
+        "bindFlatKeyedRegion"
+      ],
+      "transformedBytes": 29510
+    },
+    {
+      "id": "src/data/tools.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 15799,
+      "renderedLength": 14254,
+      "renderedExports": [
+        "DEVELOPER_TOOLS",
+        "getToolBySlug",
+        "formatJsonInput",
+        "parseCurlToJson",
+        "jsonToTypeScript",
+        "decodeJwtClientSide",
+        "encodeBase64Utf8",
+        "decodeBase64Utf8",
+        "calculateSloBudget"
+      ],
+      "removedExports": [],
+      "transformedBytes": 14332
+    },
+    {
+      "id": "src/data/i18n.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 14300,
+      "renderedLength": 13989,
+      "renderedExports": [
+        "STATUS_LABELS",
+        "UI_COPY",
+        "pickText"
+      ],
+      "removedExports": [],
+      "transformedBytes": 17124
+    },
+    {
+      "id": "src/utils/markdown.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 14915,
+      "renderedLength": 13180,
+      "renderedExports": [
+        "parseMarkdown",
+        "parseInlineTokens",
+        "tokenizeCodeLine",
+        "renderMacCodeBlock",
+        "renderMarkdownToElement"
+      ],
+      "removedExports": [],
+      "transformedBytes": 13216
+    },
+    {
+      "id": "node_modules/.pnpm/@zaakiyjs+signals@file+.zaakiy-packages+zaakiyjs-signals-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/signals/dist/index.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 14320,
+      "renderedLength": 13149,
+      "renderedExports": [
+        "signal",
+        "computed",
+        "effect",
+        "untrack"
+      ],
+      "removedExports": [
+        "foundationStatus",
+        "batch",
+        "flushSync"
+      ],
+      "transformedBytes": 14320
+    },
+    {
+      "id": "src/components/Footer.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 3985,
+      "renderedLength": 13015,
+      "renderedExports": [
+        "Footer"
+      ],
+      "removedExports": [],
+      "transformedBytes": 14188
+    },
+    {
+      "id": "node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/compiler.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 13549,
+      "renderedLength": 11347,
+      "renderedExports": [
+        "createElement",
+        "createText",
+        "setText",
+        "setProperty",
+        "setAttribute",
+        "setClass",
+        "setStyle",
+        "bindText",
+        "bindProperty",
+        "bindAttribute",
+        "bindClass",
+        "bindMountedRef",
+        "listen"
+      ],
+      "removedExports": [
+        "bindStyle",
+        "bindRef",
+        "listenStable",
+        "cloneStatic"
+      ],
+      "transformedBytes": 13549
+    },
+    {
+      "id": "node_modules/.pnpm/@zaakiyjs+core@file+.zaakiy-packages+zaakiyjs-core-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/core/dist/owner.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 12279,
+      "renderedLength": 10290,
+      "renderedExports": [
+        "createOwner",
+        "runWithOwner",
+        "getOwner",
+        "onCleanup",
+        "onMount",
+        "mountOwner",
+        "disposeOwner",
+        "initializeOwnedComponent"
+      ],
+      "removedExports": [
+        "assertLiveOwner",
+        "assertReadableOwner",
+        "deactivateOwner",
+        "suspendOwner",
+        "activateOwner",
+        "transferOwner",
+        "ownDisposable",
+        "ownEffect",
+        "getOwnerProviders",
+        "peekOwnerProviders"
+      ],
+      "transformedBytes": 12279
+    },
+    {
+      "id": "src/data/experience.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 9832,
+      "renderedLength": 9756,
+      "renderedExports": [
+        "EXPERIENCE"
+      ],
+      "removedExports": [],
+      "transformedBytes": 12039
+    },
+    {
+      "id": "src/pages/ContactPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 1409,
+      "renderedLength": 5112,
+      "renderedExports": [
+        "ContactPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 5940
+    },
+    {
+      "id": "src/router/routes.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 6705,
+      "renderedLength": 4834,
+      "renderedExports": [
+        "normalizePathname",
+        "parseRoute",
+        "buildPath",
+        "switchLocalePath",
+        "saveLocalePreference"
+      ],
+      "removedExports": [
+        "getAllIndexableRoutes"
+      ],
+      "transformedBytes": 6019
+    },
+    {
+      "id": "node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/lifecycle.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 4651,
+      "renderedLength": 4531,
+      "renderedExports": [
+        "createControlledHandle",
+        "finite"
+      ],
+      "removedExports": [],
+      "transformedBytes": 4651
+    },
+    {
+      "id": "src/motion/transitions.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 5548,
+      "renderedLength": 4523,
+      "renderedExports": [
+        "prefersReducedMotion",
+        "animateRouteEnter",
+        "animateLocaleSwitch",
+        "registerScrollProgressBar",
+        "registerHomeAnimations"
+      ],
+      "removedExports": [],
+      "transformedBytes": 4659
+    },
+    {
+      "id": "src/data/skills.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 4545,
+      "renderedLength": 4435,
+      "renderedExports": [
+        "EXPERTISE_PILLARS",
+        "SKILL_GROUPS"
+      ],
+      "removedExports": [],
+      "transformedBytes": 5225
+    },
+    {
+      "id": "node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/scroll.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 3871,
+      "renderedLength": 3754,
+      "renderedExports": [
+        "observeViewport",
+        "observeScrollProgress"
+      ],
+      "removedExports": [],
+      "transformedBytes": 3871
+    },
+    {
+      "id": "src/services/devto.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 6448,
+      "renderedLength": 3592,
+      "renderedExports": [
+        "extractDevSlug",
+        "normalizeDevApiItem",
+        "getCachedFallbackArticles",
+        "fetchDevToArticles",
+        "fetchDevToArticleDetail"
+      ],
+      "removedExports": [
+        "extractMarkdownBlocks"
+      ],
+      "transformedBytes": 5004
+    },
+    {
+      "id": "node_modules/.pnpm/@zaakiyjs+seo@file+.zaakiy-packages+zaakiyjs-seo-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/seo/dist/structured.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 3165,
+      "renderedLength": 3011,
+      "renderedExports": [
+        "validateStructuredData",
+        "serializeJsonLd"
+      ],
+      "removedExports": [
+        "defineStructuredData"
+      ],
+      "transformedBytes": 3165
+    },
+    {
+      "id": "node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/animate.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 2875,
+      "renderedLength": 2767,
+      "renderedExports": [
+        "animateElement"
+      ],
+      "removedExports": [],
+      "transformedBytes": 2875
+    },
+    {
+      "id": "src/data/site.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 2964,
+      "renderedLength": 2546,
+      "renderedExports": [
+        "SITE_URL",
+        "PERSON",
+        "SOCIAL_LINKS",
+        "HIGHLIGHTS",
+        "COLLABORATION_AREAS"
+      ],
+      "removedExports": [],
+      "transformedBytes": 3200
+    },
+    {
+      "id": "src/seo/head.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 3290,
+      "renderedLength": 2420,
+      "renderedExports": [
+        "robotsForHost",
+        "syncDocumentHead"
+      ],
+      "removedExports": [
+        "getRouteSeoData"
+      ],
+      "transformedBytes": 2866
+    },
+    {
+      "id": "node_modules/.pnpm/@zaakiyjs+seo@file+.zaakiy-packages+zaakiyjs-seo-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/seo/dist/url.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 2547,
+      "renderedLength": 2292,
+      "renderedExports": [
+        "normalizeCanonical"
+      ],
+      "removedExports": [
+        "escapeHtml",
+        "escapeXml"
+      ],
+      "transformedBytes": 2547
+    },
+    {
+      "id": "node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/index.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 3716,
+      "renderedLength": 2155,
+      "renderedExports": [
+        "mount"
+      ],
+      "removedExports": [
+        "foundationStatus",
+        "hydrate"
+      ],
+      "transformedBytes": 3716
+    },
+    {
+      "id": "src/data/generated/github-repos.json",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 1601,
+      "renderedLength": 1283,
+      "renderedExports": [
+        "repos",
+        "default"
+      ],
+      "removedExports": [
+        "syncedAt",
+        "source"
+      ],
+      "transformedBytes": 1412
+    },
+    {
+      "id": "\u0000vite/modulepreload-polyfill.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 1280,
+      "renderedLength": 1280,
+      "renderedExports": [],
+      "removedExports": [],
+      "transformedBytes": 1280
+    },
+    {
+      "id": "src/data/content-feeds.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 1601,
+      "renderedLength": 852,
+      "renderedExports": [
+        "DEV_ARTICLES",
+        "GITHUB_REPOS",
+        "formatLocalizedDate",
+        "getRelatedArticles"
+      ],
+      "removedExports": [
+        "getTopArticleTags"
+      ],
+      "transformedBytes": 1390
+    },
+    {
+      "id": "src/components/SafeLink.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 1054,
+      "renderedLength": 566,
+      "renderedExports": [
+        "isSafeHttpOrRelativeUrl",
+        "bindSafeHref",
+        "bindSafeImgSrc"
+      ],
+      "removedExports": [],
+      "transformedBytes": 618
+    },
+    {
+      "id": "src/main.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 377,
+      "renderedLength": 458,
+      "renderedExports": [],
+      "removedExports": [],
+      "transformedBytes": 785
+    },
+    {
+      "id": "src/utils/analytics.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 1030,
+      "renderedLength": 347,
+      "renderedExports": [
+        "trackEvent"
+      ],
+      "removedExports": [],
+      "transformedBytes": 355
+    },
+    {
+      "id": "\u0000virtual:zaakiy-styles.css",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 0,
+      "renderedLength": 0,
+      "renderedExports": [],
+      "removedExports": [],
+      "transformedBytes": null
+    },
+    {
+      "id": "src/styles/theme.css",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 41020,
+      "renderedLength": 0,
+      "renderedExports": [],
+      "removedExports": [],
+      "transformedBytes": null
+    },
+    {
+      "id": "index.html",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "originalLength": 3115,
+      "renderedLength": 0,
+      "renderedExports": [],
+      "removedExports": [],
+      "transformedBytes": 61
+    }
+  ],
+  "mapped": [
+    {
+      "id": "../../src/data/seo-pages.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 107412,
+      "minifiedEstimatedBytes": 93730,
+      "isolatedGzipEstimate": 24962,
+      "isolatedBrotliEstimate": 20723
+    },
+    {
+      "id": "../../src/data/case-studies.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 84956,
+      "minifiedEstimatedBytes": 76440,
+      "isolatedGzipEstimate": 23825,
+      "isolatedBrotliEstimate": 19847
+    },
+    {
+      "id": "../../src/components/FigmaIllustrations.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 24425,
+      "minifiedEstimatedBytes": 42459,
+      "isolatedGzipEstimate": 7211,
+      "isolatedBrotliEstimate": 5283
+    },
+    {
+      "id": "../../src/data/legacy-projects.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 29423,
+      "minifiedEstimatedBytes": 25318,
+      "isolatedGzipEstimate": 7561,
+      "isolatedBrotliEstimate": 6131
+    },
+    {
+      "id": "../../src/components/Footer.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 3995,
+      "minifiedEstimatedBytes": 24215,
+      "isolatedGzipEstimate": 7973,
+      "isolatedBrotliEstimate": 6532
+    },
+    {
+      "id": "../../src/pages/HomePage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 19861,
+      "minifiedEstimatedBytes": 22075,
+      "isolatedGzipEstimate": 5652,
+      "isolatedBrotliEstimate": 4409
+    },
+    {
+      "id": "../../src/pages/AuthorityPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 15052,
+      "minifiedEstimatedBytes": 18491,
+      "isolatedGzipEstimate": 4609,
+      "isolatedBrotliEstimate": 3646
+    },
+    {
+      "id": "../../src/pages/CaseStudyPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 12066,
+      "minifiedEstimatedBytes": 17252,
+      "isolatedGzipEstimate": 4529,
+      "isolatedBrotliEstimate": 3537
+    },
+    {
+      "id": "../../src/components/AskSanuWidget.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 14227,
+      "minifiedEstimatedBytes": 16271,
+      "isolatedGzipEstimate": 4986,
+      "isolatedBrotliEstimate": 3982
+    },
+    {
+      "id": "../../src/data/archive.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 18755,
+      "minifiedEstimatedBytes": 15516,
+      "isolatedGzipEstimate": 5404,
+      "isolatedBrotliEstimate": 4467
+    },
+    {
+      "id": "../../src/data/i18n.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 17413,
+      "minifiedEstimatedBytes": 14874,
+      "isolatedGzipEstimate": 5779,
+      "isolatedBrotliEstimate": 4555
+    },
+    {
+      "id": "../../src/pages/ToolsPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 14094,
+      "minifiedEstimatedBytes": 14231,
+      "isolatedGzipEstimate": 4238,
+      "isolatedBrotliEstimate": 3462
+    },
+    {
+      "id": "../../src/data/blog-posts.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 17085,
+      "minifiedEstimatedBytes": 13799,
+      "isolatedGzipEstimate": 5512,
+      "isolatedBrotliEstimate": 4599
+    },
+    {
+      "id": "../../src/seo/registry.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 24341,
+      "minifiedEstimatedBytes": 13150,
+      "isolatedGzipEstimate": 4377,
+      "isolatedBrotliEstimate": 3585
+    },
+    {
+      "id": "../../src/components/ContactSection.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 8783,
+      "minifiedEstimatedBytes": 10846,
+      "isolatedGzipEstimate": 3224,
+      "isolatedBrotliEstimate": 2658
+    },
+    {
+      "id": "../../src/data/experience.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 12107,
+      "minifiedEstimatedBytes": 10741,
+      "isolatedGzipEstimate": 4094,
+      "isolatedBrotliEstimate": 3203
+    },
+    {
+      "id": "../../src/data/tools.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 15813,
+      "minifiedEstimatedBytes": 10601,
+      "isolatedGzipEstimate": 4220,
+      "isolatedBrotliEstimate": 3582
+    },
+    {
+      "id": "../../src/App.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 9169,
+      "minifiedEstimatedBytes": 9896,
+      "isolatedGzipEstimate": 1317,
+      "isolatedBrotliEstimate": 1076
+    },
+    {
+      "id": "../../src/pages/BlogPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 11944,
+      "minifiedEstimatedBytes": 9501,
+      "isolatedGzipEstimate": 3263,
+      "isolatedBrotliEstimate": 2758
+    },
+    {
+      "id": "../../src/components/Icons.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 5574,
+      "minifiedEstimatedBytes": 9281,
+      "isolatedGzipEstimate": 1808,
+      "isolatedBrotliEstimate": 1537
+    },
+    {
+      "id": "../../src/pages/BlogArticlePage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 6933,
+      "minifiedEstimatedBytes": 8587,
+      "isolatedGzipEstimate": 2736,
+      "isolatedBrotliEstimate": 2260
+    },
+    {
+      "id": "../../src/utils/markdown.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 14915,
+      "minifiedEstimatedBytes": 7956,
+      "isolatedGzipEstimate": 2628,
+      "isolatedBrotliEstimate": 2296
+    },
+    {
+      "id": "../../src/pages/AboutPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 6609,
+      "minifiedEstimatedBytes": 7732,
+      "isolatedGzipEstimate": 2393,
+      "isolatedBrotliEstimate": 1971
+    },
+    {
+      "id": "../../src/components/Navbar.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 5930,
+      "minifiedEstimatedBytes": 6754,
+      "isolatedGzipEstimate": 2138,
+      "isolatedBrotliEstimate": 1781
+    },
+    {
+      "id": "../../node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/regions.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 29510,
+      "minifiedEstimatedBytes": 5450,
+      "isolatedGzipEstimate": 2253,
+      "isolatedBrotliEstimate": 2024
+    },
+    {
+      "id": "../../src/pages/WorkPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 8624,
+      "minifiedEstimatedBytes": 5431,
+      "isolatedGzipEstimate": 1743,
+      "isolatedBrotliEstimate": 1464
+    },
+    {
+      "id": "../../node_modules/.pnpm/@zaakiyjs+signals@file+.zaakiy-packages+zaakiyjs-signals-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/signals/dist/index.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 14320,
+      "minifiedEstimatedBytes": 5306,
+      "isolatedGzipEstimate": 1860,
+      "isolatedBrotliEstimate": 1694
+    },
+    {
+      "id": "../../node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/compiler.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 13549,
+      "minifiedEstimatedBytes": 4636,
+      "isolatedGzipEstimate": 1786,
+      "isolatedBrotliEstimate": 1557
+    },
+    {
+      "id": "../../src/data/skills.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 5320,
+      "minifiedEstimatedBytes": 4484,
+      "isolatedGzipEstimate": 1973,
+      "isolatedBrotliEstimate": 1528
+    },
+    {
+      "id": "../../node_modules/.pnpm/@zaakiyjs+core@file+.zaakiy-packages+zaakiyjs-core-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/core/dist/owner.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 12279,
+      "minifiedEstimatedBytes": 4163,
+      "isolatedGzipEstimate": 1403,
+      "isolatedBrotliEstimate": 1234
+    },
+    {
+      "id": "../../src/router/routes.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 6705,
+      "minifiedEstimatedBytes": 2952,
+      "isolatedGzipEstimate": 877,
+      "isolatedBrotliEstimate": 768
+    },
+    {
+      "id": "../../src/motion/transitions.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 5559,
+      "minifiedEstimatedBytes": 2621,
+      "isolatedGzipEstimate": 993,
+      "isolatedBrotliEstimate": 840
+    },
+    {
+      "id": "../../src/data/site.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 3438,
+      "minifiedEstimatedBytes": 2611,
+      "isolatedGzipEstimate": 1329,
+      "isolatedBrotliEstimate": 1020
+    },
+    {
+      "id": "../../src/services/devto.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 6448,
+      "minifiedEstimatedBytes": 2151,
+      "isolatedGzipEstimate": 993,
+      "isolatedBrotliEstimate": 858
+    },
+    {
+      "id": "../../src/pages/ContactPage.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 1409,
+      "minifiedEstimatedBytes": 2060,
+      "isolatedGzipEstimate": 796,
+      "isolatedBrotliEstimate": 692
+    },
+    {
+      "id": "../../node_modules/.pnpm/@zaakiyjs+seo@file+.zaakiy-packages+zaakiyjs-seo-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/seo/dist/structured.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 3165,
+      "minifiedEstimatedBytes": 1669,
+      "isolatedGzipEstimate": 765,
+      "isolatedBrotliEstimate": 654
+    },
+    {
+      "id": "../../src/seo/head.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 3290,
+      "minifiedEstimatedBytes": 1624,
+      "isolatedGzipEstimate": 654,
+      "isolatedBrotliEstimate": 549
+    },
+    {
+      "id": "../../node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/lifecycle.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 4651,
+      "minifiedEstimatedBytes": 1619,
+      "isolatedGzipEstimate": 749,
+      "isolatedBrotliEstimate": 661
+    },
+    {
+      "id": "../../node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/scroll.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 3871,
+      "minifiedEstimatedBytes": 1547,
+      "isolatedGzipEstimate": 668,
+      "isolatedBrotliEstimate": 570
+    },
+    {
+      "id": "../../node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/animate.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 2875,
+      "minifiedEstimatedBytes": 1499,
+      "isolatedGzipEstimate": 680,
+      "isolatedBrotliEstimate": 584
+    },
+    {
+      "id": "../../node_modules/.pnpm/@zaakiyjs+seo@file+.zaakiy-packages+zaakiyjs-seo-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/seo/dist/url.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 2547,
+      "minifiedEstimatedBytes": 1357,
+      "isolatedGzipEstimate": 726,
+      "isolatedBrotliEstimate": 622
+    },
+    {
+      "id": "../../node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/index.js",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 3716,
+      "minifiedEstimatedBytes": 736,
+      "isolatedGzipEstimate": 472,
+      "isolatedBrotliEstimate": 399
+    },
+    {
+      "id": "../../src/data/content-feeds.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 1601,
+      "minifiedEstimatedBytes": 477,
+      "isolatedGzipEstimate": 314,
+      "isolatedBrotliEstimate": 270
+    },
+    {
+      "id": "../../src/main.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 377,
+      "minifiedEstimatedBytes": 259,
+      "isolatedGzipEstimate": 210,
+      "isolatedBrotliEstimate": 160
+    },
+    {
+      "id": "../../src/components/SafeLink.tsx",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 1054,
+      "minifiedEstimatedBytes": 249,
+      "isolatedGzipEstimate": 150,
+      "isolatedBrotliEstimate": 120
+    },
+    {
+      "id": "../../src/utils/analytics.ts",
+      "chunk": "assets/index-CoqKvRRE.js",
+      "sourceBytes": 1030,
+      "minifiedEstimatedBytes": 218,
+      "isolatedGzipEstimate": 179,
+      "isolatedBrotliEstimate": 137
+    }
+  ],
+  "sourceMapping": {
+    "assets/index-CoqKvRRE.js": {
+      "mapped": 552835,
+      "unmapped": 45685,
+      "total": 596740,
+      "actualCodeBytes": 598520,
+      "coverage": 0.9236700527968991
+    }
+  }
+}

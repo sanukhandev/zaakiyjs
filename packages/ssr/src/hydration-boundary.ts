@@ -3,12 +3,12 @@
  * Call only after application trust/manifest and route checks have succeeded.
  * Never parses HTML or replaces an ancestor of the verified boundary.
  */
-import { createOwner, disposeOwner, initializeOwnedComponent, mountOwner } from "@zaakiyjs/core";
+import { createOwner, disposeOwner, initializeOwnedComponent, mountOwner, onCleanup } from "@zaakiyjs/core";
 import type { OwnerScope } from "@zaakiyjs/core";
 
 const HEX = /^[a-f0-9]{32}$/;
 const DIGEST = /^[a-f0-9]{64}$/;
-const adopted = new WeakSet<Comment>();
+const adopted = new WeakMap<Comment, OwnerScope>();
 export interface OwnedHydrationBoundary {
   readonly start: Comment;
   readonly end: Comment;
@@ -73,47 +73,78 @@ export function hydrateOwnedBoundary(options: OwnedBoundaryHydrationOptions): Ow
   validate(boundary);
   if (adopted.has(boundary.start)) throw new Error("Hydration region already adopted");
   if (signal?.aborted) throw new Error("Hydration boundary navigation aborted");
+  const parent = boundary.start.parentNode!;
+  const doc = boundary.start.ownerDocument;
   const old = between(boundary.start, boundary.end);
   const isMatch = options.matches(old);
   if (signal?.aborted) throw new Error("Hydration boundary navigation aborted");
   if (!isMatch && typeof options.recover !== "function")
     throw new TypeError("Hydration mismatch: owned region abort");
-  const parent = boundary.start.parentNode!;
-  const doc = boundary.start.ownerDocument;
   const replacements = isMatch ? [] : prepared(options.recover!(), doc, boundary.start, boundary.end);
   if (signal?.aborted) throw new Error("Hydration boundary navigation aborted");
+  // Trusted match/recovery callbacks can reenter application code. The marker
+  // range must still be the one we inspected, and must not have been claimed.
+  validate(boundary);
+  if (adopted.has(boundary.start)) throw new Error("Hydration region already adopted");
+  const current = between(boundary.start, boundary.end);
+  if (boundary.start.parentNode !== parent || current.length !== old.length ||
+      current.some((node, index) => node !== old[index]))
+    throw new TypeError("Hydration boundary changed during preflight");
   const owner = createOwner(options.parentOwner);
   let replaced = false;
   let closed = false;
+  let committed = false;
+  const releaseReservation = () => {
+    // A parent cleanup may synchronously claim this boundary for another
+    // owner. An old handle must not remove that new owner's reservation.
+    if (adopted.get(boundary.start) === owner) adopted.delete(boundary.start);
+  };
   const cleanup = () => {
     if (closed) return;
     closed = true;
     signal?.removeEventListener("abort", cleanup);
-    try { disposeOwner(owner); } finally { adopted.delete(boundary.start); }
+    try { disposeOwner(owner); } finally { if (committed) releaseReservation(); }
   };
-  adopted.add(boundary.start);
+  adopted.set(boundary.start, owner);
   try {
     // Prepares owner bindings first. Factory failures cannot mutate SSR markup.
-    initializeOwnedComponent(owner, () => options.attach(owner, isMatch ? old : replacements));
+    initializeOwnedComponent(owner, () => {
+      // Parent-driven disposal does not call this handle's dispose method.
+      // Release the reservation and navigation listener from the actual owner.
+      onCleanup(() => {
+        closed = true;
+        signal?.removeEventListener("abort", cleanup);
+        // During recovery a failed attach/mount still owns the transaction
+        // until rollback finishes. Block reentrant adoption in parent cleanup.
+        if (committed) releaseReservation();
+      });
+      options.attach(owner, isMatch ? old : replacements);
+    });
+    if (owner.disposed || signal?.aborted) throw new Error("Hydration boundary navigation aborted");
     if (!isMatch) {
       const fragment = doc.createDocumentFragment();
       for (const node of replacements) fragment.appendChild(node);
+      replaced = true;
       parent.insertBefore(fragment, boundary.end);
       for (const node of old) parent.removeChild(node);
-      replaced = true;
     }
     if (signal?.aborted) throw new Error("Hydration boundary navigation aborted");
     mountOwner(owner);
+    if (owner.disposed || signal?.aborted) throw new Error("Hydration boundary navigation aborted");
+    committed = true;
     signal?.addEventListener("abort", cleanup, { once: true });
-    if (signal?.aborted) cleanup();
   } catch (error) {
-    if (replaced) {
-      for (const node of replacements) node.parentNode?.removeChild(node);
-      for (const node of old) parent.insertBefore(node, boundary.end);
-    }
-    try { cleanup(); } catch (cleanupError) {
-      throw new AggregateError([error, cleanupError], "Hydration recovery and cleanup failed");
-    }
+    committed = false;
+    const failures = [error];
+    try {
+      if (replaced) {
+        for (const node of replacements) node.parentNode?.removeChild(node);
+        for (const node of old) parent.insertBefore(node, boundary.end);
+      }
+    } catch (rollbackError) { failures.push(rollbackError); }
+    try { cleanup(); } catch (cleanupError) { failures.push(cleanupError); }
+    finally { releaseReservation(); }
+    if (failures.length > 1) throw new AggregateError(failures, "Hydration recovery and cleanup failed");
     throw error;
   }
   return { owner, recovered: !isMatch, dispose: cleanup };

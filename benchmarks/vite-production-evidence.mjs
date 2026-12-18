@@ -64,8 +64,26 @@ const percentile=(values,q)=>{
   const sorted=[...values].sort((a,b)=>a-b),x=(sorted.length-1)*q;
   return sorted[Math.floor(x)]+(sorted[Math.ceil(x)]-sorted[Math.floor(x)])*(x-Math.floor(x));
 };
-export function validateComparison(frozen,candidate,mode="strict"){
-  if(!["strict","reviewed-runtime-delta"].includes(mode))throw Error("Unknown B8 comparison mode");
+/** A reviewed code-generation exception is bound to exact fixture and source hashes.
+ * Existing strict and runtime-only comparison modes cannot use an exception.
+ */
+function reviewedCodegen(approval){
+  if(!approval||approval.schemaVersion!==1||typeof approval.reason!=="string"||!approval.reason.trim()||
+    !Array.isArray(approval.scenarios)||approval.scenarios.length!==3)
+    throw Error("B8 requires explicit reviewed codegen metadata");
+  const entries=new Map();
+  for(const entry of approval.scenarios){
+    if(!entry||![1,8,24].includes(entry.modules)||entries.has(entry.modules)||
+      ![entry.fixtureSha256,entry.frozenCompilerSha256,entry.candidateCompilerSha256].every(x=>typeof x==="string"&&SHA.test(x)))
+      throw Error("Invalid B8 reviewed codegen hashes");
+    entries.set(entry.modules,entry);
+  }
+  return entries;
+}
+export function validateComparison(frozen,candidate,mode="strict",approval){
+  if(!["strict","reviewed-runtime-delta","reviewed-codegen-delta"].includes(mode))throw Error("Unknown B8 comparison mode");
+  if(approval!==undefined&&mode!=="reviewed-codegen-delta")throw Error("Unexpected B8 codegen approval in strict/runtime mode");
+  const reviewed=mode==="reviewed-codegen-delta"?reviewedCodegen(approval):undefined;
   if(frozen.schemaVersion!==2||candidate.schemaVersion!==2||
     frozen.node!==candidate.node||frozen.scenarios.length!==3||candidate.scenarios.length!==3)
     throw Error("Missing or inconsistent B8 evidence");
@@ -97,8 +115,13 @@ export function validateComparison(frozen,candidate,mode="strict"){
         inventory.filter(x=>/\.(js|css)$/.test(x.name)).reduce((sum,x)=>sum+x.gzipBytes,0)!==r.appJsCssGzipBytes)
         throw Error("Invalid B8 asset inventory");
     }
-    for(const key of ["fixtureSha256","compilerSha256"])
-      if(b[key]!==c[key])throw Error("B8 "+key+" differs at "+modules);
+    if(b.fixtureSha256!==c.fixtureSha256)throw Error("B8 fixtureSha256 differs at "+modules);
+    if(b.compilerSha256!==c.compilerSha256){
+      const pinned=reviewed?.get(modules);
+      if(!pinned||pinned.fixtureSha256!==b.fixtureSha256||
+        pinned.frozenCompilerSha256!==b.compilerSha256||pinned.candidateCompilerSha256!==c.compilerSha256)
+        throw Error("B8 compilerSha256 differs at "+modules+" without exact reviewed codegen hashes");
+    }
     for(const key of ["cssSha256","htmlSha256","manifestSha256"])
       if(b.production[key]!==c.production[key])throw Error("B8 "+key+" differs at "+modules);
     if(b.browser.sha256!==c.browser.sha256)throw Error("B8 native behavior differs at "+modules);
@@ -106,6 +129,7 @@ export function validateComparison(frozen,candidate,mode="strict"){
       b.appJsCssGzipBytes!==c.appJsCssGzipBytes))
       throw Error("B8 production assets differ in strict mode");
     return {modules,fixtureSha256:c.fixtureSha256,compilerSha256:c.compilerSha256,
+      baselineCompilerSha256:b.compilerSha256,codegenDeltaReviewed:b.compilerSha256!==c.compilerSha256,
       browserSha256:c.browser.sha256,baselineAssetSha256:b.assetSha256,candidateAssetSha256:c.assetSha256,
       baselineEntrySha256:b.production.entrySha256,candidateEntrySha256:c.production.entrySha256,
       baselineGzipBytes:b.appJsCssGzipBytes,candidateGzipBytes:c.appJsCssGzipBytes,

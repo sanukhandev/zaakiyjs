@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "sourceArtifact": "https://github.com/sanukhandev/zaakiyjs/actions/runs/50274828627/artifacts/17215069922",
+  "sourceCommit": "3fda9e8cb218931f54e63d0f55d587dbc9940d4d",
+  "reason": "Selective runtime helper imports and direct literal attribute setters; exact deterministic generated-source hashes collected from pinned CI. Native browser evidence and normalized CSS/HTML/manifest matched. Changes outside these specific pairs must fail.",
+  "scenarios": [
+    {
+      "modules": 1,
+      "fixtureSha256": "bb5fe39a74ecd1da756a0e933d3445ee55436c9f685e8ae216990d86e09978df",
+      "frozenCompilerSha256": "500d7d4b35bbcd926ce117bc10583413646ef5e28d01d75c75143a846b8f52aa",
+      "candidateCompilerSha256": "12ff4d1fd741033df92255286b10bf481531130409e0208f80c40a62ff0d6715"
+    },
+    {
+      "modules": 8,
+      "fixtureSha256": "a9eb4593dfc543d468159866d46f079da8f5749b062c009c18f19280e6cb42df",
+      "frozenCompilerSha256": "e3b517e7617d106a17fbf93979d983b6fb3ec736a84103e798f826e8db902a28",
+      "candidateCompilerSha256": "304916383d879b491d09765ad85118aabf55a7fd3f03f8a36f293b546b4da2f7"
+    },
+    {
+      "modules": 24,
+      "fixtureSha256": "e3d98963154beb04cd84b601412359af069e08fa21428f23f0577caba82dbb41",
+      "frozenCompilerSha256": "35216d968c6454a556b8ef26837be25fc4eb30888db17abd39400ecf237183f1",
+      "candidateCompilerSha256": "0a06367016bbe2aab1a5340e5222b29738a089c943d7c7b6a0158760c1e9ff88"
+    }
+  ]
+}

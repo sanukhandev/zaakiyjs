@@ -5,6 +5,11 @@
 
 # @zaakiyjs/styles changelog
 
+## Unreleased — patch intent
+
+- Add deterministic standalone-document utility ownership diagnostics and explicit complete-class-coverage CSS extraction, preserving global safelists, unassigned tokens, brand, compatibility, and dynamic-class fallback. No automatic SPA stylesheet splitting.
+- Consolidate adjacent identical media wrappers in minified generated CSS, preserving cascade order, compatibility and all utility tokens. No public API or dependency change.
+
 ## Unreleased — foundation implementation
 
 - Brand-first CSS tokens, scopes and light/dark appearance.

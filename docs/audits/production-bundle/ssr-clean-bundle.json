@@ -1,0 +1,58 @@
+{
+  "schema": "zaakiy.h4-reference/1",
+  "buildId": "044f7d72b5ce4fc6ddcb7ee5322a3724f17d55ac5b1e86013244f3cdded6b6df",
+  "clientCapability": "flat-v3",
+  "markerFormat": "compact-v3",
+  "requestedMarkerFormat": "compact-v3",
+  "requestedItemDataMode": "snapshot",
+  "moduleSha256": "ea7d767a5c2c9768a6a2419379b5a946b75cb25bcabcdef2cd8c63903c5c3a1d",
+  "clientSha256": "9f6e4885cf376fb3c7d47ba870edf26094ce144cca2a29fcd8f210037c58e4df",
+  "generatedCases": [
+    100,
+    1000,
+    10000
+  ],
+  "rejectedCases": [],
+  "markerImpact": {
+    "100": {
+      "compact": {
+        "raw": 5151,
+        "gzip": 767,
+        "brotli": 503
+      },
+      "comparison": "Compare actual paired build HTML; omitted scalar and keyed markers cannot be recovered by marker replacement alone."
+    },
+    "1000": {
+      "compact": {
+        "raw": 49251,
+        "gzip": 5480,
+        "brotli": 2192
+      },
+      "comparison": "Compare actual paired build HTML; omitted scalar and keyed markers cannot be recovered by marker replacement alone."
+    },
+    "10000": {
+      "compact": {
+        "raw": 508251,
+        "gzip": 49790,
+        "brotli": 19106
+      },
+      "comparison": "Compare actual paired build HTML; omitted scalar and keyed markers cannot be recovered by marker replacement alone."
+    }
+  },
+  "cleanProduction": {
+    "metric": "Application-mode JS/CSS, excludes benchmark instrumentation; separate from historical H4",
+    "assets": {
+      "app.js": {
+        "raw": 33336,
+        "gzip": 11584,
+        "brotli": 10339,
+        "sha256": "defe39ce43d2286f8202d9dbba717b6f8985acaa4fa8557b3f9dde3ce400adce"
+      }
+    },
+    "bundleBytes": {
+      "raw": 33336,
+      "gzip": 11584,
+      "brotli": 10339
+    }
+  }
+}

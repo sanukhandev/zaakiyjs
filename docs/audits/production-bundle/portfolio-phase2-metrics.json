@@ -1,0 +1,43 @@
+{
+  "routeMetrics": {
+    "Home": {
+      "javascript": {
+        "raw": 598520,
+        "gzip": 160976,
+        "brotli": 120169
+      },
+      "css": {
+        "raw": 33382,
+        "gzip": 7173,
+        "brotli": 6218
+      },
+      "combined": {
+        "raw": 631902,
+        "gzip": 168149,
+        "brotli": 126387
+      },
+      "files": [
+        "assets/index-CoqKvRRE.js",
+        "assets/index-CsnTNXZh.css",
+        "assets/zaakiy-styles.css"
+      ]
+    }
+  },
+  "total": {
+    "javascript": {
+      "raw": 598520,
+      "gzip": 160976,
+      "brotli": 120169
+    },
+    "css": {
+      "raw": 33382,
+      "gzip": 7173,
+      "brotli": 6218
+    },
+    "combined": {
+      "raw": 631902,
+      "gzip": 168149,
+      "brotli": 126387
+    }
+  }
+}

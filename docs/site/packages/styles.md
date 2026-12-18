@@ -51,6 +51,14 @@ console.log(button({ size: 'lg' }));
 
 These are exported public symbols detected in `src/index.ts` at the source revision. Check types and package `exports` for supported subpaths and platform requirements.
 
+- `analyzeStyleOwnership`
+- `compileStandaloneEntryStyles`
+- `StyleEntryClosure`
+- `StyleOwnershipRequest`
+- `StyleEntryOwnership`
+- `StyleOwnershipReport`
+- `StandaloneEntryStylesRequest`
+- `StandaloneEntryStylesResult`
 - `BrandIdentity`
 - `BrandMotion`
 - `BrandOverride`
@@ -217,3 +225,8 @@ Independent SemVer and Changesets apply; npm scope ownership, package license an
 - [Public exports](https://github.com/sanukhandev/zaakiyjs/blob/9f6c6603c98ca566c2fed6fed34cc770f6a72960/packages/styles/src/index.ts)
 - [Package tests](https://github.com/sanukhandev/zaakiyjs/tree/9f6c6603c98ca566c2fed6fed34cc770f6a72960/packages/styles/test) (some packages use `tests/`)
 - Update this guide in the same PR that changes public APIs, compiler/DOM behavior, security rules or feature support.
+
+
+### Standalone document CSS ownership
+
+`analyzeStyleOwnership()` measures conservative utility candidates for explicit module closures; it does not alter build assets. `compileStandaloneEntryStyles()` requires the caller to attest complete runtime class coverage per independently loaded document. Safelists, unassigned utilities, brand and shared keyframes are retained globally. Unresolved dynamic classes retain the full stylesheet. Do not incrementally layer these independent CSS outputs in a client-side SPA; their cascade order could differ. Authored and third-party CSS are not pruned.

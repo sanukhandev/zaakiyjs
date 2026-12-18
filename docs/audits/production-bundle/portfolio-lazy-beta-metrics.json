@@ -1,0 +1,231 @@
+{
+  "routeMetrics": {
+    "Home": {
+      "javascript": {
+        "raw": 480052,
+        "gzip": 130189,
+        "brotli": 100129
+      },
+      "css": {
+        "raw": 33382,
+        "gzip": 7173,
+        "brotli": 6218
+      },
+      "combined": {
+        "raw": 513434,
+        "gzip": 137362,
+        "brotli": 106347
+      },
+      "files": [
+        "assets/index-CydR4wkx.js",
+        "assets/index-CsnTNXZh.css",
+        "assets/zaakiy-styles.css"
+      ]
+    },
+    "AboutPage": {
+      "javascript": {
+        "raw": 492105,
+        "gzip": 133523,
+        "brotli": 102807
+      },
+      "css": {
+        "raw": 33382,
+        "gzip": 7173,
+        "brotli": 6218
+      },
+      "combined": {
+        "raw": 525487,
+        "gzip": 140696,
+        "brotli": 109025
+      },
+      "files": [
+        "assets/index-CydR4wkx.js",
+        "assets/index-CsnTNXZh.css",
+        "assets/AboutPage-ChRT8zee.js",
+        "assets/zaakiy-styles.css"
+      ]
+    },
+    "WorkPage": {
+      "javascript": {
+        "raw": 509228,
+        "gzip": 139191,
+        "brotli": 107557
+      },
+      "css": {
+        "raw": 33382,
+        "gzip": 7173,
+        "brotli": 6218
+      },
+      "combined": {
+        "raw": 542610,
+        "gzip": 146364,
+        "brotli": 113775
+      },
+      "files": [
+        "assets/index-CydR4wkx.js",
+        "assets/index-CsnTNXZh.css",
+        "assets/WorkPage-5OjaVfID.js",
+        "assets/zaakiy-styles.css"
+      ]
+    },
+    "CaseStudyPage": {
+      "javascript": {
+        "raw": 500967,
+        "gzip": 135411,
+        "brotli": 104159
+      },
+      "css": {
+        "raw": 33382,
+        "gzip": 7173,
+        "brotli": 6218
+      },
+      "combined": {
+        "raw": 534349,
+        "gzip": 142584,
+        "brotli": 110377
+      },
+      "files": [
+        "assets/index-CydR4wkx.js",
+        "assets/index-CsnTNXZh.css",
+        "assets/CaseStudyPage-DIfGAwRa.js",
+        "assets/zaakiy-styles.css"
+      ]
+    },
+    "BlogPage": {
+      "javascript": {
+        "raw": 497280,
+        "gzip": 135740,
+        "brotli": 104741
+      },
+      "css": {
+        "raw": 33382,
+        "gzip": 7173,
+        "brotli": 6218
+      },
+      "combined": {
+        "raw": 530662,
+        "gzip": 142913,
+        "brotli": 110959
+      },
+      "files": [
+        "assets/index-CydR4wkx.js",
+        "assets/index-CsnTNXZh.css",
+        "assets/BlogPage-D8cX2VNT.js",
+        "assets/devto-BB92e13d.js",
+        "assets/zaakiy-styles.css"
+      ]
+    },
+    "BlogArticlePage": {
+      "javascript": {
+        "raw": 500539,
+        "gzip": 136854,
+        "brotli": 105843
+      },
+      "css": {
+        "raw": 33382,
+        "gzip": 7173,
+        "brotli": 6218
+      },
+      "combined": {
+        "raw": 533921,
+        "gzip": 144027,
+        "brotli": 112061
+      },
+      "files": [
+        "assets/index-CydR4wkx.js",
+        "assets/index-CsnTNXZh.css",
+        "assets/BlogArticlePage-BfHgcpLf.js",
+        "assets/devto-BB92e13d.js",
+        "assets/zaakiy-styles.css"
+      ]
+    },
+    "ToolsPage": {
+      "javascript": {
+        "raw": 497104,
+        "gzip": 135162,
+        "brotli": 104186
+      },
+      "css": {
+        "raw": 33382,
+        "gzip": 7173,
+        "brotli": 6218
+      },
+      "combined": {
+        "raw": 530486,
+        "gzip": 142335,
+        "brotli": 110404
+      },
+      "files": [
+        "assets/index-CydR4wkx.js",
+        "assets/index-CsnTNXZh.css",
+        "assets/ToolsPage-DZTw06bn.js",
+        "assets/analytics-BdglBv3T.js",
+        "assets/zaakiy-styles.css"
+      ]
+    },
+    "AuthorityPage": {
+      "javascript": {
+        "raw": 507795,
+        "gzip": 136864,
+        "brotli": 105368
+      },
+      "css": {
+        "raw": 33382,
+        "gzip": 7173,
+        "brotli": 6218
+      },
+      "combined": {
+        "raw": 541177,
+        "gzip": 144037,
+        "brotli": 111586
+      },
+      "files": [
+        "assets/index-CydR4wkx.js",
+        "assets/index-CsnTNXZh.css",
+        "assets/AuthorityPage-B3ixCNlG.js",
+        "assets/analytics-BdglBv3T.js",
+        "assets/zaakiy-styles.css"
+      ]
+    },
+    "ContactPage": {
+      "javascript": {
+        "raw": 482570,
+        "gzip": 131162,
+        "brotli": 100947
+      },
+      "css": {
+        "raw": 33382,
+        "gzip": 7173,
+        "brotli": 6218
+      },
+      "combined": {
+        "raw": 515952,
+        "gzip": 138335,
+        "brotli": 107165
+      },
+      "files": [
+        "assets/index-CydR4wkx.js",
+        "assets/index-CsnTNXZh.css",
+        "assets/ContactPage-GujZKOfC.js",
+        "assets/zaakiy-styles.css"
+      ]
+    }
+  },
+  "total": {
+    "javascript": {
+      "raw": 624792,
+      "gzip": 171367,
+      "brotli": 133662
+    },
+    "css": {
+      "raw": 33382,
+      "gzip": 7173,
+      "brotli": 6218
+    },
+    "combined": {
+      "raw": 658174,
+      "gzip": 178540,
+      "brotli": 139880
+    }
+  }
+}

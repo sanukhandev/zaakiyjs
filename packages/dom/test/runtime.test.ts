@@ -351,6 +351,47 @@ describe("compiler-lowered native DOM runtime", () => {
     expect(order).toEqual(["child mounted", "child", "root"]);
   });
 
+  it("registers the original binding disposer even if the returned handle is overwritten", () => {
+    const owner = createOwner();
+    const value = signal(1);
+    const read = vi.fn(() => value.value);
+    const node = createText("");
+    const handle = bindText(owner, node, read);
+    expect(node.data).toBe("1");
+    value.value = 2; // Invalidate and queue the binding before owner disposal.
+    handle.dispose = () => undefined;
+    disposeOwner(owner);
+    flushSync();
+    expect(node.data).toBe("1");
+    expect(read).toHaveBeenCalledTimes(1);
+    const storage = value as unknown as { readonly observers: ReadonlySet<unknown> };
+    expect(storage.observers.size).toBe(0);
+  });
+
+  it("allows manually disposing each binding twice and then disposing its owner", () => {
+    const owner = createOwner();
+    const value = signal(1);
+    const text = createText("");
+    const element = createElement("input", "html");
+    const handles = [
+      bindText(owner, text, () => value.value),
+      bindProperty(owner, element, "value", () => String(value.value)),
+      bindAttribute(owner, element, "title", () => String(value.value)),
+      bindClass(owner, element, () => String(value.value)),
+      bindStyle(owner, element, "opacity", () => String(value.value))
+    ];
+    value.value = 0;
+    handles.forEach(handle => { handle.dispose(); handle.dispose(); });
+    disposeOwner(owner);
+    flushSync();
+    expect(text.data).toBe("1");
+    expect((element as HTMLInputElement).value).toBe("1");
+    expect(element.getAttribute("title")).toBe("1");
+    expect(element.getAttribute("class")).toBe("1");
+    expect((element as HTMLElement).style.opacity).toBe("1");
+    expect((value as unknown as { readonly observers: ReadonlySet<unknown> }).observers.size).toBe(0);
+  });
+
   it("uses Text.data with zero unrelated mutations and tracks dynamic dependencies", async () => {
     const choose = signal(true);
     const a = signal(1);
