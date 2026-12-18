@@ -5,6 +5,10 @@
 
 # @zaakiyjs/cli changelog
 
+## Unreleased — security patch intent
+
+- Security: pin generated starter applications to Vite 6.4.6 (GHSA-p4f5-76q4-ffq7); regenerate verified template digest.
+
 ## Unreleased (draft)
 
 - Added the zaakiy executable, start --project, minimal/standard/enterprise starter layouts.
