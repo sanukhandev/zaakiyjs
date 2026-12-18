@@ -345,6 +345,10 @@ importers:
       vite:
         specifier: 6.4.5
         version: 6.4.5(@types/node@22.15.30)
+    devDependencies:
+      '@types/node':
+        specifier: 22.15.30
+        version: 22.15.30
 
 packages:
 

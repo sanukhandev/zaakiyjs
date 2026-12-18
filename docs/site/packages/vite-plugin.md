@@ -47,6 +47,16 @@ export default defineConfig({
 
 These are exported public symbols detected in `src/index.ts` at the source revision. Check types and package `exports` for supported subpaths and platform requirements.
 
+- `BundleAsset`
+- `BundleBudgets`
+- `BundleEntry`
+- `BundleModuleAttribution`
+- `BundlePayload`
+- `BundleViolation`
+- `ByteTotals`
+- `ZaakiyBundleReport`
+- `ZaakiyBundleReportOptions`
+- `zaakiyBundleReport`
 - `GeneratedAssetRecord`
 - `VirtualCssContract`
 - `VitePluginFactory`
@@ -124,3 +134,23 @@ Compiler errors are fatal with original file/line/column; warnings are emitted t
 ### Optional compiler IR v2 default slots
 
 Pass `zaakiyPlugin({ componentSlots: true })` to opt a Vite app into the experimental default JSX component-children contract. The plugin includes the mode in transform caching and sends it to the compiler. The default remains frozen IR v1. This enables restricted static JSX-valued named props consumed through `<Slot name="header" />`, but still rejects dynamic slot names, arbitrary JSX-in-props, SSR transforms and unsafe runtime JSX fallback. See [ADR 0013](../../adr/0013-component-slots-ir2.md).
+
+
+### Optional production bundle diagnostics
+
+Opt into a deterministic build report and application-specific budgets without changing app code or compiler output. Register the report plugin after the compiler plugin:
+
+```ts
+import { defineConfig } from "vite";
+import { zaakiyPlugin, zaakiyBundleReport } from "@zaakiyjs/vite-plugin";
+
+export default defineConfig({
+  plugins: [zaakiyPlugin(), zaakiyBundleReport({
+    budgets: { initialJSGzip: 50_000, initialCSSGzip: 5_000 }
+  })]
+});
+```
+
+`zaakiy-bundle-report.json` measures emitted JS/CSS raw, gzip and Brotli sizes; separates each client entry's deduplicated static import/CSS closure from the reachable async union and total output; and lists Rollup module lengths before final chunk minification (not per-module compressed sizes). Byte budgets are opt-in, fail on violations and unmeasured static imports by default, and can report warnings with `failOnViolation: false`. Set `globalCssFiles` for custom generated or manually linked emitted global CSS. The default generated Zaakiy stylesheet is included automatically. With `cssCodeSplit: false`, emitted CSS is counted upfront.
+
+This is an emitted-client-graph report, not a browser network trace. Arbitrary SPA routes, external/public assets, assets injected at runtime, independently built workers, CSS-only lazy imports without emitted chunks and postbuild modifications are outside full entry attribution. No runtime dependencies are added. See the package README for report schema and remaining limitations. Retain the diagnostic output in CI, not public deployments if project-relative module names should stay private.

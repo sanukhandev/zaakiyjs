@@ -128,3 +128,31 @@ After merging Signals, Core, DOM and Compiler, the Vite bridge requires the real
 ### Named JSX slots
 
 `zaakiyPlugin({ componentSlots: true })` also enables static JSX-valued named props paired with a compiler intrinsic `<Slot name="header" />`. The slot key is validated as a static identifier and each factory is caller-owned. This is not a general runtime JSX object tree, dynamic JSX expression lowering or SSR hydration.
+
+## Opt-in production bundle diagnostics and budgets
+
+Register the separate build-time reporting plugin after `zaakiyPlugin()` and any output-transforming plugins. It does not change chunking, compiler behavior, application initialization or generated browser JavaScript.
+
+```ts
+import { defineConfig } from "vite";
+import { zaakiyPlugin, zaakiyBundleReport } from "@zaakiyjs/vite-plugin";
+
+export default defineConfig({
+  plugins: [
+    zaakiyPlugin(),
+    zaakiyBundleReport({
+      budgets: { initialJSGzip: 50_000, initialCSSGzip: 5_000, totalJSGzip: 200_000 },
+      // failOnViolation defaults to true. Set false to report warnings instead.
+    })
+  ]
+});
+```
+
+The optional plugin emits `zaakiy-bundle-report.json` (schema version 1) in the client build output, including when using Vite's `write: false` programmatic build API. It runs after Vite's CSS and import-analysis output hooks. It does not run during dev or SSR/server builds. Store reports as CI artifacts; remove the diagnostic JSON from publicly served deployments if project-relative module names should remain private.
+
+- `assets`: actual emitted JS/CSS raw UTF-8 bytes, gzip and Brotli estimates using Node zlib defaults, static/dynamic chunk imports and Vite CSS metadata. JS chunks also include Rollup `originalLength` and `renderedLength` **in UTF-16 code units**, before final chunk minification. Module lengths describe relative contribution; they are not individually compressed or additive final minified byte counts. Virtual/external module IDs are redacted, query fragments removed and disk paths made portable.
+- `entries`: each emitted client entry's initial static transitive graph (deduplicated JS/CSS files), and the union of asynchronously reachable assets excluding the initial files. Every entry includes the default global `assets/zaakiy-styles.css` if emitted. With Vite `cssCodeSplit: false`, all emitted CSS is counted upfront. For a custom Zaakiy CSS filename or other locally emitted global CSS linked outside the Vite import graph, set `globalCssFiles: ["assets/custom.css"]`. External and unmeasured static/full graph imports are identified separately.
+- `totals`: deduplicated totals for **all** emitted JS chunks and CSS assets, including asynchronously loaded chunks. Independent per-file compression estimates do not represent network transfer, cache hits, request headers or HTTP server settings.
+- `budgets` and `violations`: optional application-specific initial-entry (`initialJS`, `initialJSGzip`, `initialCSS`, `initialCSSGzip`) and total-output (`totalJS`, `totalJSGzip`, `totalCSS`, `totalCSSGzip`) maxima, expressed in non-negative integer bytes. Invalid configuration fails with `ZV5001`. Exceeded limits fail with `ZV5002` unless `failOnViolation: false` requests warnings plus the report. No budget is enabled by default. Initial budgets require at least one emitted client entry chunk and fail closed with `ZV5003` if a static import is unmeasured (in warning mode, that incompleteness is reported instead). Dynamic-only unknown imports do not invalidate measured initial budgets.
+
+This is graph-based build evidence, not a browser network trace or runtime-route analyzer: all SPA paths using one eager entry share that entry payload, and runtime-triggered navigation may fetch only part of the async union. External/public assets, independently built workers, CSS-only async imports for which Vite emits no chunk, assets injected/preloaded outside the build graph, postbuild mutations and additional independent output formats are not fully attributed. Use real-browser network tests and separate route-level build fixtures to verify request timing and route costs. The report does not automatically change route architecture, apply unsafe CSS elimination or impose global framework limits.

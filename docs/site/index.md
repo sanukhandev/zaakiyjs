@@ -15,7 +15,8 @@ These pages are **source documentation**, designed to be imported into a documen
 1. [Create your first app](./guides/getting-started.md) — workspace setup, supported TSX, Vite and the browser entrypoint.
 2. [Build real features](./guides/feature-integration.md) — Models/ViewModels, stores, resources, typed forms, navigation, privacy.
 3. [Architecture, runtime boundaries and known gaps](./guides/architecture-and-limitations.md) — what runs in Node, browser and server, and what is not ready.
-4. [Planned packages](./planned-packages.md) — documented contracts without implemented package directories on the reviewed main commit.
+4. [Production bundle optimization](./guides/production-bundle-optimization.md) — measured client entry graphs, lazy chunks, CSS and CI budgets.
+5. [Planned packages](./planned-packages.md) — documented contracts without implemented package directories on the reviewed main commit.
 
 ## Package reference
 

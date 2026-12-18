@@ -1,0 +1,40 @@
+name: Production Bundle Diagnostics
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-bundle-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  feature-bundle-budgets:
+    name: production feature bundle budgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.20.0
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: node benchmarks/production-feature-bundles.mjs
+      - name: Retain bundle attribution and budget reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-feature-bundle-reports
+          path: benchmark-artifacts/production-feature-bundles/*.json
+          if-no-files-found: warn

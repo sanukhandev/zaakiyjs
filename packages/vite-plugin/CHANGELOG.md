@@ -1,3 +1,7 @@
+## Unreleased
+
+- Add opt-in client bundle diagnostics with deterministic emitted asset and static/dynamic entry payload reports, module attribution and byte budget enforcement.
+
 # @zaakiyjs/vite-plugin 0.1.0-beta.0
 
 - Initial public prerelease

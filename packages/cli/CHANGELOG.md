@@ -7,6 +7,8 @@
 
 ## Unreleased (draft)
 
+- Added opt-in production report consumption for `analyze routes`, `analyze css` and `validate budgets`, retaining legacy `analyze bundle` output. Static entry graph, not runtime navigation or network metrics.
+
 - Added the zaakiy executable, start --project, minimal/standard/enterprise starter layouts.
 - Added safe SOLID/MVVM generators, native cancellation/owner cleanup, ESM-aware project doctor and script delegates.
 - Added transactional no-op generators and pnpm-packed executable smoke coverage.

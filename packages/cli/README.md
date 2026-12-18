@@ -35,6 +35,9 @@ First-party ZaakiyJS project starter and typed SOLID/MVVM generators. Source imp
     zaakiy doctor --json
     zaakiy analyze bundle
     zaakiy analyze bundle --json
+    zaakiy analyze routes --json
+    zaakiy analyze css --json
+    zaakiy validate budgets
     zaakiy seo audit seo.json --json
     zaakiy seo sitemap pages.json --path public --dry-run
     zaakiy seo sitemap pages.json --path public --json
@@ -65,6 +68,30 @@ SEO audit: `zaakiy seo audit seo.json --json` accepts a versioned `SeoAuditInput
 Only static, local feeds are accepted; external crawling, CMS pagination, deployment invalidation and automatic route discovery are outside this CLI command. Inputs are at most 256 KiB / 10,000 records, output is transactional and idempotent, and existing divergent files require `--force`. Migration remains deferred.
 
 Bundle analysis reads the generated `dist/zaakiy-assets.json` without executing output. `zaakiy analyze bundle [--json]` reports per-asset SHA-256 and raw/gzip/Brotli sizes for emitted JS and CSS; analysis is bounded and refuses path traversal or symlinks. It measures compiled asset bytes only, not runtime speed, network transfer, browser performance or third-party dependencies outside the manifest.
+
+Opt in to production graph diagnostics by registering the separate, build-time `zaakiyBundleReport` plugin after the compiler:
+
+```ts
+import { defineConfig } from "vite";
+import { zaakiyPlugin, zaakiyBundleReport } from "@zaakiyjs/vite-plugin";
+
+export default defineConfig({
+  plugins: [
+    zaakiyPlugin(),
+    zaakiyBundleReport({
+      budgets: { initialJSGzip: 50_000, initialCSSGzip: 5_000 }
+    })
+  ]
+});
+```
+
+Run a production build, then use:
+
+- `zaakiy analyze routes [--json]` — static client **entry** import graph (not inferred runtime routes); initial and asynchronously reachable JS/CSS, total emitted sizes, module attribution using Rollup's pre-minification lengths, and unmeasured imports.
+- `zaakiy analyze css [--json]` — emitted stylesheet sizes and each entry's initial/async CSS totals.
+- `zaakiy validate budgets [--json]` — recalculates the configured limits in the generated report against the graph and measured sizes, exits nonzero when exceeded, when initial limits cannot be certified due to unmeasured static imports, or when no limits are configured. The Vite build is still the primary enforcement gate; for diagnostics only, `failOnViolation: false` emits reports even when a limit fails.
+
+These commands read `dist/zaakiy-bundle-report.json` (version 1), check asset references/closure totals, remeasure emitted bytes, and reject unsafe paths, duplicate assets, symlinks, stale sizes, unknown schema or oversized reports. Use the same Node/zlib environment as the build for reproducible compression. Limits are integer bytes, opt-in, and app-specific. JSON and each asset are capped at 20 MiB, aggregate scanned asset bytes at 100 MiB, and report lists at 5,000 items. They do not execute output or discover arbitrary runtime routes, verify source hashes, measure CDN/public assets or network transfer, independently prove the graph metadata, or replace browser measurements. Custom Vite output directories are not supported by these CLI analyzers; use the report in that directory directly. The report may explicitly declare global CSS not represented by import edges. See the Vite plugin documentation for scope and exclusions.
 
 --dry-run shows the file plan, --force explicitly enables replacement, and --path selects a project-relative output directory. Path traversal, symlinks and Windows device names are rejected. Repeating a generator with unchanged content is a no-op; divergent files require --force. Files are staged before creation, failures trigger rollback, and unrecoverable backup restoration preserves recovery artifacts.
 
