@@ -131,6 +131,74 @@ improvement. Styles that do not contain repeated adjacent media conditions
 will not benefit; hand-authored CSS, route splitting, and pruning brand tokens
 are not affected. No selector or style token is removed.
 
+## Standalone document style ownership and extraction
+
+`analyzeStyleOwnership` accepts an explicit, caller-supplied module closure for each
+independent document. The style compiler does not infer routes or scan dependency
+graphs. Its deterministic report attributes shared, global and exclusive utility
+tokens and measures the exact generated raw CSS bytes of each candidate stylesheet
+(not compressed or authored CSS bytes). The generated CSS in existing builds is
+unchanged by analysis.
+
+```ts
+import { analyzeStyleOwnership, compileStandaloneEntryStyles } from "@zaakiyjs/styles";
+
+const request = {
+  config: { brand: {}, safelist: ["hidden"] },
+  minify: true,
+  tokens: [
+    { token: "flex", file: "layout.tsx", offset: 0 },
+    { token: "sm:p-4", file: "catalog.tsx", offset: 15 },
+    { token: "lg:grid-cols-2", file: "product.tsx", offset: 20 }
+  ],
+  entries: [
+    { name: "catalog", files: ["layout.tsx", "catalog.tsx"] },
+    { name: "product", files: ["layout.tsx", "product.tsx"] }
+  ]
+};
+const report = analyzeStyleOwnership(request);
+// report.entries[].candidateRawBytes is generated CSS for an independent document.
+// Only for an explicitly complete, independently loaded document, not SPA routes:
+const output = compileStandaloneEntryStyles({ ...request, runtimeClassCoverage: "complete" });
+// output.entries[].styles.css is a complete standalone stylesheet.
+```
+
+- Include **all** statically and dynamically reachable modules, layout dependencies and
+  runtime utility-producing source files in each document's closure. IDs match
+  exactly; normalize file IDs at the integration boundary.
+- Safelisted tokens, tokens occurring in unassigned files, and tokens triggering
+  shared global keyframes remain in every document. Shared resources retain their
+  original token ordering, brand CSS, responsive/dark scopes, reduced-motion
+  overrides and target fallbacks. Only the existing generated utility set is filtered.
+- Pass files with unresolved dynamic class sites through `dynamicClassFiles` (from
+  authoritative compiler diagnostics). If any such site remains, or any generated
+  class token triggers a dynamic-class diagnostic, the planner retains the entire
+  generated stylesheet for **every** entry and explains the fallback. Invalid brand
+  configuration remains fatal and yields no stylesheet.
+- `runtimeClassCoverage: "complete"` is an explicit caller attestation; the
+  compiler cannot verify code creating classes via DOM APIs, plugins, or arbitrary
+  runtime logic. Use only for separately loaded HTML documents with a complete
+  transitive class inventory. For a single-page application, loading extracted CSS
+  incrementally can reorder conflicting same-layer selectors and change the
+  cascade. The report therefore never authorizes incremental SPA CSS splitting.
+- The package does not reorder or strip hand-authored CSS, third-party CSS, or
+  compiler-supplied scoped CSS; independent document builds still need their
+  normal Vite dependency closure for those assets. Do not use the candidate size
+  as an initial-route network estimate for a SPA.
+
+An isolated two-document synthetic fixture with 97 token occurrences (Node
+v24.24.0, default Node gzip and Brotli):
+
+| Generated utility stylesheet | Raw bytes | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| All document utilities | 16,988 | 1,800 | 1,409 |
+| Catalog document | 13,540 | 1,546 | 1,257 |
+| Product document | 7,210 | 1,332 | 1,098 |
+
+Run `pnpm --filter @zaakiyjs/styles build` followed by
+`node packages/styles/test/fixtures/standalone-entry-size.mjs` from the repository
+root. Each document is independent; these are not summed SPA savings.
+
 ## Validation and release
 
 Run `pnpm --filter @zaakiyjs/styles lint`, `typecheck`, `build`, and `test`. The `typecheck` script validates both implementation and test sources. Tests cover parsing, invalid tokens/configuration, responsive/state/dark selectors, brand scopes, reduced motion, recipes, extraction, deterministic output, deduplication, basic browser prefixing and injection rejection.

@@ -6,3 +6,9 @@ export type { ExtractionResult } from "./extract.js";
 export type { RecipeDefinition, RecipeSelection, RecipeVariants, CompoundVariant } from "./recipes.js";
 export type { BrandIdentity, BrandTypography, BrandMotion, BrandOverride, BrandTokens, BrowserTargets, StyleConfig, ExtractedStyleToken, StyleCompilerRequest, StyleCompilerResult, StyleDiagnostic, StyleMetrics } from "./types.js";
 export const foundationStatus = { package: "@zaakiyjs/styles", implemented: true } as const;
+
+export { analyzeStyleOwnership, compileStandaloneEntryStyles } from "./ownership.js";
+export type {
+  StyleEntryClosure, StyleOwnershipRequest, StyleEntryOwnership, StyleOwnershipReport,
+  StandaloneEntryStylesRequest, StandaloneEntryStylesResult
+} from "./ownership.js";
