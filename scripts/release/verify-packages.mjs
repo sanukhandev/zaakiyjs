@@ -101,7 +101,7 @@ try {
   const deps = Object.fromEntries(Object.entries(archives).map(([name, path]) => [name, "file:" + path]));
   writeFileSync(join(consumer, "package.json"), JSON.stringify({
     name: "zaakiyjs-clean-consumer", version: "1.0.0", type: "module", private: true,
-    dependencies: { ...deps, typescript: "5.9.3", vite: "6.3.5" },
+    dependencies: { ...deps, typescript: "5.9.3", vite: "6.4.6" },
     pnpm: { overrides: deps }
   }, null, 2));
   run("pnpm", ["install", "--ignore-scripts", "--no-frozen-lockfile"], consumer);

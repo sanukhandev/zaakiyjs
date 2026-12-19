@@ -2,6 +2,30 @@ import { describe, expect, it } from "vitest";
 import { computed, effect, flushSync, signal } from "../src/index";
 
 describe("observer invalidation cardinalities", () => {
+  it("allocates subscriber storage only when a signal is actually observed", () => {
+    const source = signal(0);
+    const storage = source as unknown as { readonly observerSet?: ReadonlySet<unknown> };
+    expect(storage.observerSet).toBeUndefined();
+    source.value++;
+    source.peek();
+    const cold = computed(() => source.value + 1);
+    expect(cold.peek()).toBe(2);
+    expect(storage.observerSet).toBeUndefined();
+    const seen: number[] = [];
+    const consumer = effect(() => { seen.push(cold.value); });
+    expect(storage.observerSet?.size).toBe(1);
+    source.value++;
+    flushSync();
+    expect(seen).toEqual([2, 3]);
+    consumer.dispose();
+    // Inspect the actual backing store: no observer may be retained.
+    expect(storage.observerSet?.size).toBe(0);
+    source.value++;
+    flushSync();
+    expect(cold.peek()).toBe(4);
+    expect(seen).toEqual([2, 3]);
+  });
+
   it("notifies one direct subscriber, then releases it fully", () => {
     const source = signal(0);
     const values: number[] = [];

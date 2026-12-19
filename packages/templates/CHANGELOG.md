@@ -5,6 +5,10 @@
 
 # @zaakiyjs/templates
 
+## Unreleased — security patch intent
+
+- Security: update generated projects and build fixtures to Vite 6.4.6 (GHSA-p4f5-76q4-ffq7); regenerate verified asset digests.
+
 ## 0.0.0 — Unreleased
 
 - Add four draft editable application source categories, typed metadata and pure planning.

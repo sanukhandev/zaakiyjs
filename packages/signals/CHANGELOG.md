@@ -5,6 +5,11 @@
 
 # @zaakiyjs/signals changelog
 
+## Unreleased — patch intent
+
+- Allocate signal subscriber storage on first subscription and build computed revision maps without intermediate arrays; preserve scheduling and detachment.
+- No public API or dependency changes.
+
 ## 0.0.0 — M0 baseline (unreleased)
 
 - Contract-only package scaffold. No production API is implemented or published.

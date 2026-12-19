@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { hydrateOwnedBoundary } from "../src/hydration-boundary.js";
-import { onCleanup } from "@zaakiyjs/core";
+import { createOwner, disposeOwner, onCleanup, onMount, runWithOwner } from "@zaakiyjs/core";
 
 const boundaryId = "a".repeat(32);
 const templateDigest = "b".repeat(64);
@@ -99,6 +99,72 @@ describe("H5 owner-scoped hydration boundaries", () => {
     handle.dispose();
     expect(cleanups).toBe(1);
     expect(existing.parentNode).toBe(boundary.start.parentNode);
+  });
+  it("releases adoption and removes abort listener when the parent owner disposes", () => {
+    const { existing, boundary } = fixture();
+    const parentOwner = createOwner(), controller = new AbortController();
+    let cleanups = 0;
+    const handle = hydrateOwnedBoundary({ boundary, parentOwner, signal: controller.signal,
+      matches: () => true, attach: () => onCleanup(() => cleanups++) });
+    disposeOwner(parentOwner);
+    expect(handle.owner.disposed).toBe(true);
+    expect(cleanups).toBe(1);
+    const next = hydrateOwnedBoundary({ boundary, matches: () => true, attach: () => {
+      onCleanup(() => cleanups++);
+    } });
+    controller.abort();
+    expect(next.owner.disposed).toBe(false);
+    handle.dispose();
+    expect(cleanups).toBe(1);
+    expect(boundary.start.nextSibling).toBe(existing);
+    next.dispose();
+    expect(cleanups).toBe(2);
+  });
+  it("rolls back a recovery when the navigation aborts inside a mount callback", () => {
+    const { parent, existing, boundary } = fixture();
+    const controller = new AbortController();
+    let cleanups = 0;
+    const html = parent.innerHTML;
+    expect(() => hydrateOwnedBoundary({ boundary, signal: controller.signal,
+      matches: () => false, recover: () => document.createElement("div"), attach: () => {
+        onCleanup(() => cleanups++);
+        onMount(() => controller.abort());
+      }
+    })).toThrow(/aborted/);
+    expect(parent.innerHTML).toBe(html);
+    expect(boundary.start.nextSibling).toBe(existing);
+    expect(cleanups).toBe(1);
+    const next = hydrateOwnedBoundary({ boundary, matches: () => true, attach: () => {} });
+    next.dispose();
+  });
+  it("does not duplicate ownership if match validation reenters hydration", () => {
+    const { boundary } = fixture();
+    let inner: ReturnType<typeof hydrateOwnedBoundary> | undefined, attachments = 0;
+    expect(() => hydrateOwnedBoundary({ boundary, matches: () => {
+      inner = hydrateOwnedBoundary({ boundary, matches: () => true, attach: () => { attachments++; } });
+      return true;
+    }, attach: () => { attachments++; } })).toThrow(/already adopted/);
+    expect(attachments).toBe(1);
+    expect(() => hydrateOwnedBoundary({ boundary, matches: () => true, attach: () => {} })).toThrow(/already adopted/);
+    inner!.dispose();
+  });
+  it("keeps the reservation through rollback when parent disposal reenters hydration", () => {
+    const { parent, existing, boundary } = fixture();
+    const parentOwner = createOwner(), before = parent.innerHTML;
+    let attempted = false;
+    runWithOwner(parentOwner, () => onCleanup(() => {
+      attempted = true;
+      expect(() => hydrateOwnedBoundary({ boundary, matches: () => true, attach: () => {} })).toThrow(/already adopted/);
+    }));
+    expect(() => hydrateOwnedBoundary({ boundary, parentOwner, matches: () => false,
+      recover: () => document.createElement("div"), attach: () => {
+        onMount(() => disposeOwner(parentOwner));
+      }
+    })).toThrow(/aborted/);
+    expect(attempted).toBe(true);
+    expect(parent.innerHTML).toBe(before);
+    expect(boundary.start.nextSibling).toBe(existing);
+    hydrateOwnedBoundary({ boundary, matches: () => true, attach: () => {} }).dispose();
   });
   it("rejects forged marker identity and detached nodes", () => {
     const { boundary } = fixture();

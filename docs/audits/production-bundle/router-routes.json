@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 2,
+  "assets": [
+    {
+      "fileName": "assets/Lazy-BcrrhGE9.js",
+      "kind": "js",
+      "rawBytes": 295,
+      "gzipBytes": 242,
+      "brotliBytes": 205,
+      "sourceFile": "Lazy.tsx",
+      "modules": [
+        {
+          "id": "Lazy.tsx",
+          "originalLength": 160,
+          "renderedLength": 393
+        }
+      ],
+      "imports": [
+        "assets/index-CC58Aj1n.js"
+      ],
+      "dynamicImports": [],
+      "css": []
+    },
+    {
+      "fileName": "assets/index-CC58Aj1n.js",
+      "kind": "js",
+      "rawBytes": 28950,
+      "gzipBytes": 9862,
+      "brotliBytes": 8884,
+      "sourceFile": "index.html",
+      "modules": [
+        {
+          "id": "[external]",
+          "originalLength": 1516,
+          "renderedLength": 1302
+        },
+        {
+          "id": "[external]",
+          "originalLength": 1657,
+          "renderedLength": 967
+        },
+        {
+          "id": "[external]",
+          "originalLength": 1671,
+          "renderedLength": 933
+        },
+        {
+          "id": "[external]",
+          "originalLength": 7324,
+          "renderedLength": 7215
+        },
+        {
+          "id": "[external]",
+          "originalLength": 12279,
+          "renderedLength": 9784
+        },
+        {
+          "id": "[external]",
+          "originalLength": 13549,
+          "renderedLength": 4226
+        },
+        {
+          "id": "[external]",
+          "originalLength": 14320,
+          "renderedLength": 4204
+        },
+        {
+          "id": "[external]",
+          "originalLength": 30814,
+          "renderedLength": 30311
+        },
+        {
+          "id": "[virtual]",
+          "originalLength": 0,
+          "renderedLength": 0
+        },
+        {
+          "id": "[virtual]",
+          "originalLength": 1280,
+          "renderedLength": 1280
+        },
+        {
+          "id": "[virtual]",
+          "originalLength": 2542,
+          "renderedLength": 2206
+        },
+        {
+          "id": "index.html",
+          "originalLength": 175,
+          "renderedLength": 0
+        },
+        {
+          "id": "main.tsx",
+          "originalLength": 490,
+          "renderedLength": 820
+        }
+      ],
+      "imports": [],
+      "dynamicImports": [
+        "assets/Lazy-BcrrhGE9.js"
+      ],
+      "css": []
+    },
+    {
+      "fileName": "assets/zaakiy-styles.css",
+      "kind": "css",
+      "rawBytes": 1623,
+      "gzipBytes": 616,
+      "brotliBytes": 530
+    }
+  ],
+  "entries": [
+    {
+      "fileName": "assets/index-CC58Aj1n.js",
+      "sourceFile": "index.html",
+      "initial": {
+        "files": [
+          "assets/index-CC58Aj1n.js",
+          "assets/zaakiy-styles.css"
+        ],
+        "js": {
+          "rawBytes": 28950,
+          "gzipBytes": 9862,
+          "brotliBytes": 8884
+        },
+        "css": {
+          "rawBytes": 1623,
+          "gzipBytes": 616,
+          "brotliBytes": 530
+        }
+      },
+      "async": {
+        "files": [
+          "assets/Lazy-BcrrhGE9.js"
+        ],
+        "js": {
+          "rawBytes": 295,
+          "gzipBytes": 242,
+          "brotliBytes": 205
+        },
+        "css": {
+          "rawBytes": 0,
+          "gzipBytes": 0,
+          "brotliBytes": 0
+        }
+      },
+      "unmeasuredStaticImports": [],
+      "unmeasuredImports": []
+    }
+  ],
+  "routes": [
+    {
+      "name": "home",
+      "entry": "assets/index-CC58Aj1n.js",
+      "lazyModules": [],
+      "lazyChunks": [],
+      "initial": {
+        "files": [
+          "assets/index-CC58Aj1n.js",
+          "assets/zaakiy-styles.css"
+        ],
+        "js": {
+          "rawBytes": 28950,
+          "gzipBytes": 9862,
+          "brotliBytes": 8884
+        },
+        "css": {
+          "rawBytes": 1623,
+          "gzipBytes": 616,
+          "brotliBytes": 530
+        }
+      },
+      "added": {
+        "files": [],
+        "js": {
+          "rawBytes": 0,
+          "gzipBytes": 0,
+          "brotliBytes": 0
+        },
+        "css": {
+          "rawBytes": 0,
+          "gzipBytes": 0,
+          "brotliBytes": 0
+        }
+      },
+      "unmeasuredStaticImports": []
+    },
+    {
+      "name": "lazy",
+      "entry": "assets/index-CC58Aj1n.js",
+      "lazyModules": [
+        "Lazy.tsx"
+      ],
+      "lazyChunks": [
+        "assets/Lazy-BcrrhGE9.js"
+      ],
+      "initial": {
+        "files": [
+          "assets/Lazy-BcrrhGE9.js",
+          "assets/index-CC58Aj1n.js",
+          "assets/zaakiy-styles.css"
+        ],
+        "js": {
+          "rawBytes": 29245,
+          "gzipBytes": 10104,
+          "brotliBytes": 9089
+        },
+        "css": {
+          "rawBytes": 1623,
+          "gzipBytes": 616,
+          "brotliBytes": 530
+        }
+      },
+      "added": {
+        "files": [
+          "assets/Lazy-BcrrhGE9.js"
+        ],
+        "js": {
+          "rawBytes": 295,
+          "gzipBytes": 242,
+          "brotliBytes": 205
+        },
+        "css": {
+          "rawBytes": 0,
+          "gzipBytes": 0,
+          "brotliBytes": 0
+        }
+      },
+      "unmeasuredStaticImports": []
+    }
+  ],
+  "sharedRouteAssets": [
+    {
+      "fileName": "assets/index-CC58Aj1n.js",
+      "routes": [
+        "home",
+        "lazy"
+      ]
+    },
+    {
+      "fileName": "assets/zaakiy-styles.css",
+      "routes": [
+        "home",
+        "lazy"
+      ]
+    }
+  ],
+  "duplicatePackages": [],
+  "totals": {
+    "js": {
+      "rawBytes": 29245,
+      "gzipBytes": 10104,
+      "brotliBytes": 9089
+    },
+    "css": {
+      "rawBytes": 1623,
+      "gzipBytes": 616,
+      "brotliBytes": 530
+    }
+  },
+  "budgets": {
+    "initialJSGzip": 10300,
+    "initialCSSGzip": 700,
+    "totalJSGzip": 10300,
+    "totalCSSGzip": 700,
+    "maxChunkJSGzip": 10000
+  },
+  "violations": [],
+  "limitations": [
+    "Reports emitted Rollup JS chunks and CSS assets; compression uses independent Node zlib defaults per asset, not network transfer measurements.",
+    "Module lengths are Rollup UTF-16 code units before final chunk minification; not additive compressed/minified byte attribution. Opaque/host-external module IDs are redacted.",
+    "Initial payload is each client entry's transitive static imports plus Vite imported CSS and declared global CSS. Async payload is the union of reachable dynamic imports excluding initial assets, not per-navigation network cost.",
+    "Explicit route scenarios are cold-entry plus declared lazy boundary static closures; they are not observed navigation traces and require developers to enumerate every route-triggered boundary.",
+    "Undeclared runtime routes, CSS-only dynamic imports without an emitted chunk, public/external assets, user-injected/preloaded assets, postbuild changes, other output formats and independently built workers may be outside the entry graph. Add emitted global CSS explicitly where needed.",
+    "Duplicate packages are distinct node_modules installation roots among retained Rollup modules, not proof of duplicate versioned code or byte savings."
+  ]
+}

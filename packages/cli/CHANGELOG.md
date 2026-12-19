@@ -5,7 +5,14 @@
 
 # @zaakiyjs/cli changelog
 
+## Unreleased — security patch intent
+
+- Security: pin generated starter applications to Vite 6.4.6 (GHSA-p4f5-76q4-ffq7); regenerate verified template digest.
+
 ## Unreleased (draft)
+
+- Added opt-in production report consumption for `analyze routes`, `analyze css` and `validate budgets`, retaining legacy `analyze bundle` output. Static entry graph, not runtime navigation or network metrics.
+- Support report schema 2 with validated declared route closures, incremental route CSS/JS and per-chunk budget violations; preserve schema 1 consumption.
 
 - Added the zaakiy executable, start --project, minimal/standard/enterprise starter layouts.
 - Added safe SOLID/MVVM generators, native cancellation/owner cleanup, ESM-aware project doctor and script delegates.

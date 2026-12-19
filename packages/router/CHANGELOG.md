@@ -1,3 +1,10 @@
+# Unreleased
+
+- Add explicit cancellation-aware module-only prefetch and an optional owner-scoped native-link intent adapter; preserve navigation guard/loader semantics and native dynamic import caching.
+- Retain layout identity on child-to-ancestor navigation; dispose obsolete child scopes and allow data-only descendants without DOM outlets.
+- Continue obsolete-route cleanup after a teardown failure and report it without leaving the destination inconsistent.
+- Add unit and browser acceptance coverage for prefetch isolation, cancellation, retained layouts and disposal.
+
 # @zaakiyjs/router 0.1.0-beta.0
 
 - Initial public prerelease

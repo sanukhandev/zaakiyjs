@@ -1,0 +1,1331 @@
+{
+  "root": "portfolio-lazy-fixture",
+  "files": [
+    {
+      "file": "assets/index-Cx_vXIjO.js",
+      "sha256": "831fa91b2c3e49369b6e723b865bafef0d39c53fe617a43501d77760f03e36ca",
+      "raw": 463564,
+      "gzip": 127961,
+      "brotli": 98447,
+      "entry": true,
+      "imports": [],
+      "dynamicImports": [
+        "assets/AboutPage-DoMSSeuH.js",
+        "assets/WorkPage-2b5d5v39.js",
+        "assets/CaseStudyPage-8X4ZxYD9.js",
+        "assets/BlogPage-BY2z_Fju.js",
+        "assets/BlogArticlePage-SDluKyHK.js",
+        "assets/ToolsPage-BeAKXBBb.js",
+        "assets/ToolsPage-BeAKXBBb.js",
+        "assets/AuthorityPage-gNahFYnn.js",
+        "assets/AuthorityPage-gNahFYnn.js",
+        "assets/ContactPage-B0-xIAc8.js"
+      ],
+      "css": [
+        "assets/index-CsnTNXZh.css"
+      ]
+    },
+    {
+      "file": "assets/index-CsnTNXZh.css",
+      "raw": 31778,
+      "gzip": 6570,
+      "brotli": 5699
+    },
+    {
+      "file": "assets/WorkPage-2b5d5v39.js",
+      "sha256": "c477af460e1bfc5657a741f28e678514f5b8b611511e693ce2552db3dc8aaebc",
+      "raw": 28575,
+      "gzip": 8949,
+      "brotli": 7416,
+      "entry": false,
+      "imports": [
+        "assets/index-Cx_vXIjO.js"
+      ],
+      "dynamicImports": [],
+      "css": []
+    },
+    {
+      "file": "assets/AuthorityPage-gNahFYnn.js",
+      "sha256": "ff4dd0a106b0d2189370a134cc5d093da7b62a2a951bea9b24201e1986a0a28e",
+      "raw": 25836,
+      "gzip": 6219,
+      "brotli": 4905,
+      "entry": false,
+      "imports": [
+        "assets/index-Cx_vXIjO.js",
+        "assets/analytics-BdglBv3T.js"
+      ],
+      "dynamicImports": [],
+      "css": []
+    },
+    {
+      "file": "assets/CaseStudyPage-8X4ZxYD9.js",
+      "sha256": "54e96fbe8188aafbbf25d461ab4c4982f06a02bd0434144042c5db8e3e192669",
+      "raw": 20269,
+      "gzip": 5179,
+      "brotli": 3995,
+      "entry": false,
+      "imports": [
+        "assets/index-Cx_vXIjO.js"
+      ],
+      "dynamicImports": [],
+      "css": []
+    },
+    {
+      "file": "assets/BlogArticlePage-SDluKyHK.js",
+      "sha256": "0b1f45874358a26556c60a1339c924338affbc28b752e53b32ace018ca414df7",
+      "raw": 17875,
+      "gzip": 5591,
+      "brotli": 4783,
+      "entry": false,
+      "imports": [
+        "assets/index-Cx_vXIjO.js",
+        "assets/devto-DoVTqbOM.js"
+      ],
+      "dynamicImports": [],
+      "css": []
+    },
+    {
+      "file": "assets/ToolsPage-BeAKXBBb.js",
+      "sha256": "29cb8f2d8b5d945f984a9faeee2e9cf8acec7c3f3af81b07e8909f15e9bf648b",
+      "raw": 16029,
+      "gzip": 4729,
+      "brotli": 3858,
+      "entry": false,
+      "imports": [
+        "assets/index-Cx_vXIjO.js",
+        "assets/analytics-BdglBv3T.js"
+      ],
+      "dynamicImports": [],
+      "css": []
+    },
+    {
+      "file": "assets/BlogPage-BY2z_Fju.js",
+      "sha256": "0c0beacf5caa3bd3290ca461af0a14c17fef9ece6627d2e2d937ee04da4dc0ff",
+      "raw": 14401,
+      "gzip": 4494,
+      "brotli": 3710,
+      "entry": false,
+      "imports": [
+        "assets/index-Cx_vXIjO.js",
+        "assets/devto-DoVTqbOM.js"
+      ],
+      "dynamicImports": [],
+      "css": []
+    },
+    {
+      "file": "assets/AboutPage-DoMSSeuH.js",
+      "sha256": "1817322eb98fd195ab13710e599aee306561d885427c718e8ef0a77f6f26d8e8",
+      "raw": 11564,
+      "gzip": 3304,
+      "brotli": 2660,
+      "entry": false,
+      "imports": [
+        "assets/index-Cx_vXIjO.js"
+      ],
+      "dynamicImports": [],
+      "css": []
+    },
+    {
+      "file": "assets/ContactPage-B0-xIAc8.js",
+      "sha256": "6197f5f771924388f856cf66571707b183113323bf3fd14f321b1b46296f19d5",
+      "raw": 2422,
+      "gzip": 962,
+      "brotli": 813,
+      "entry": false,
+      "imports": [
+        "assets/index-Cx_vXIjO.js"
+      ],
+      "dynamicImports": [],
+      "css": []
+    },
+    {
+      "file": "assets/devto-DoVTqbOM.js",
+      "sha256": "110e6445ce91c74be0413872824d9f7c202b930e4b78fa8220627c4ad39bf2f3",
+      "raw": 2199,
+      "gzip": 1026,
+      "brotli": 891,
+      "entry": false,
+      "imports": [
+        "assets/index-Cx_vXIjO.js"
+      ],
+      "dynamicImports": [],
+      "css": []
+    },
+    {
+      "file": "assets/zaakiy-styles.css",
+      "raw": 1604,
+      "gzip": 603,
+      "brotli": 519
+    },
+    {
+      "file": "assets/analytics-BdglBv3T.js",
+      "sha256": "17f5e9c2db83b7dc1e07ef24e9bfb5171b18a622e9e36da1e0342e61b6129ae2",
+      "raw": 233,
+      "gzip": 190,
+      "brotli": 152,
+      "entry": false,
+      "imports": [],
+      "dynamicImports": [],
+      "css": []
+    }
+  ],
+  "modules": [
+    {
+      "id": "src/data/seo-pages.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 107236,
+      "renderedLength": 106305,
+      "renderedExports": [
+        "FAQ_ITEMS",
+        "AUTHORITY_PAGES",
+        "getAuthorityPageBySlug",
+        "getAuthorityPagesBySection"
+      ],
+      "removedExports": [],
+      "transformedBytes": 106510
+    },
+    {
+      "id": "src/components/FigmaIllustrations.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 24382,
+      "renderedLength": 99362,
+      "renderedExports": [
+        "HeroBoyIllustration",
+        "AboutBoyIllustration",
+        "CaseStudyDiagram"
+      ],
+      "removedExports": [],
+      "transformedBytes": 103774
+    },
+    {
+      "id": "src/pages/HomePage.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 19820,
+      "renderedLength": 76707,
+      "renderedExports": [
+        "HomePage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 80527
+    },
+    {
+      "id": "src/data/case-studies.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 69055,
+      "renderedLength": 68952,
+      "renderedExports": [
+        "CASE_STUDIES",
+        "getCaseStudyBySlug"
+      ],
+      "removedExports": [],
+      "transformedBytes": 84868
+    },
+    {
+      "id": "src/pages/AuthorityPage.tsx",
+      "chunk": "assets/AuthorityPage-gNahFYnn.js",
+      "originalLength": 15038,
+      "renderedLength": 57218,
+      "renderedExports": [
+        "AuthorityPage",
+        "HubIndexPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 60074
+    },
+    {
+      "id": "src/pages/CaseStudyPage.tsx",
+      "chunk": "assets/CaseStudyPage-8X4ZxYD9.js",
+      "originalLength": 12036,
+      "renderedLength": 45295,
+      "renderedExports": [
+        "CaseStudyPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 47656
+    },
+    {
+      "id": "src/pages/ToolsPage.tsx",
+      "chunk": "assets/ToolsPage-BeAKXBBb.js",
+      "originalLength": 14089,
+      "renderedLength": 33723,
+      "renderedExports": [
+        "ToolsIndexPage",
+        "ToolWorkbenchPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 35595
+    },
+    {
+      "id": "src/components/AskSanuWidget.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 13777,
+      "renderedLength": 33193,
+      "renderedExports": [
+        "AskSanuWidget"
+      ],
+      "removedExports": [],
+      "transformedBytes": 35160
+    },
+    {
+      "id": "src/pages/BlogPage.tsx",
+      "chunk": "assets/BlogPage-BY2z_Fju.js",
+      "originalLength": 11803,
+      "renderedLength": 31254,
+      "renderedExports": [
+        "BlogPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 33264
+    },
+    {
+      "id": "src/pages/WorkPage.tsx",
+      "chunk": "assets/WorkPage-2b5d5v39.js",
+      "originalLength": 8624,
+      "renderedLength": 29319,
+      "renderedExports": [
+        "WorkPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 31199
+    },
+    {
+      "id": "src/App.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 11548,
+      "renderedLength": 27970,
+      "renderedExports": [
+        "App"
+      ],
+      "removedExports": [],
+      "transformedBytes": 29560
+    },
+    {
+      "id": "src/pages/AboutPage.tsx",
+      "chunk": "assets/AboutPage-DoMSSeuH.js",
+      "originalLength": 6586,
+      "renderedLength": 24922,
+      "renderedExports": [
+        "AboutPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 26472
+    },
+    {
+      "id": "src/components/ContactSection.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 8783,
+      "renderedLength": 24374,
+      "renderedExports": [
+        "ContactSection"
+      ],
+      "removedExports": [],
+      "transformedBytes": 26100
+    },
+    {
+      "id": "src/data/legacy-projects.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 24608,
+      "renderedLength": 24085,
+      "renderedExports": [
+        "LEGACY_EXTRA_CASE_STUDIES",
+        "LEGACY_PROJECT_SLUG_MAP",
+        "getProjectByAnySlug"
+      ],
+      "removedExports": [],
+      "transformedBytes": 28969
+    },
+    {
+      "id": "src/pages/BlogArticlePage.tsx",
+      "chunk": "assets/BlogArticlePage-SDluKyHK.js",
+      "originalLength": 6927,
+      "renderedLength": 21896,
+      "renderedExports": [
+        "BlogArticlePage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 23641
+    },
+    {
+      "id": "src/components/Icons.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 5574,
+      "renderedLength": 19980,
+      "renderedExports": [
+        "SocialIcon",
+        "ExpertiseIcon",
+        "DownloadIcon",
+        "ExternalIcon",
+        "MenuIcon"
+      ],
+      "removedExports": [],
+      "transformedBytes": 22128
+    },
+    {
+      "id": "src/seo/registry.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 23669,
+      "renderedLength": 18757,
+      "renderedExports": [
+        "PERSON_ENTITY_ID",
+        "WEBSITE_ENTITY_ID",
+        "PROFILE_ENTITY_ID",
+        "buildPersonEntity",
+        "buildWebsiteEntity",
+        "resolveSeoEntry"
+      ],
+      "removedExports": [
+        "getMasterSeoInventory"
+      ],
+      "transformedBytes": 22264
+    },
+    {
+      "id": "src/data/generated/dev-articles.json",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 20894,
+      "renderedLength": 18407,
+      "renderedExports": [
+        "articles",
+        "default"
+      ],
+      "removedExports": [
+        "syncedAt",
+        "source"
+      ],
+      "transformedBytes": 18576
+    },
+    {
+      "id": "src/data/blog-posts.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 17069,
+      "renderedLength": 16176,
+      "renderedExports": [
+        "ORIGINAL_ARTICLES",
+        "ALL_BLOG_ARTICLES",
+        "getBlogArticleBySlug"
+      ],
+      "removedExports": [],
+      "transformedBytes": 16262
+    },
+    {
+      "id": "src/data/archive.ts",
+      "chunk": "assets/WorkPage-2b5d5v39.js",
+      "originalLength": 16125,
+      "renderedLength": 16049,
+      "renderedExports": [
+        "PROJECT_ARCHIVE"
+      ],
+      "removedExports": [],
+      "transformedBytes": 18687
+    },
+    {
+      "id": "src/components/Navbar.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 5917,
+      "renderedLength": 15914,
+      "renderedExports": [
+        "Navbar"
+      ],
+      "removedExports": [],
+      "transformedBytes": 17336
+    },
+    {
+      "id": "/workspace/scratch/8030b5973da3/portfolio/node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/regions.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 29510,
+      "renderedLength": 15645,
+      "renderedExports": [
+        "createRegion",
+        "bindKeyedRegion"
+      ],
+      "removedExports": [
+        "bindConditionalRegion",
+        "bindExitAwareConditionalRegion",
+        "bindFlatKeyedRegion"
+      ],
+      "transformedBytes": 29510
+    },
+    {
+      "id": "src/data/tools.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 15799,
+      "renderedLength": 14254,
+      "renderedExports": [
+        "DEVELOPER_TOOLS",
+        "getToolBySlug",
+        "formatJsonInput",
+        "parseCurlToJson",
+        "jsonToTypeScript",
+        "decodeJwtClientSide",
+        "encodeBase64Utf8",
+        "decodeBase64Utf8",
+        "calculateSloBudget"
+      ],
+      "removedExports": [],
+      "transformedBytes": 14332
+    },
+    {
+      "id": "src/data/i18n.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 14300,
+      "renderedLength": 13989,
+      "renderedExports": [
+        "STATUS_LABELS",
+        "UI_COPY",
+        "pickText"
+      ],
+      "removedExports": [],
+      "transformedBytes": 17124
+    },
+    {
+      "id": "src/utils/markdown.ts",
+      "chunk": "assets/BlogArticlePage-SDluKyHK.js",
+      "originalLength": 14915,
+      "renderedLength": 13180,
+      "renderedExports": [
+        "parseMarkdown",
+        "parseInlineTokens",
+        "tokenizeCodeLine",
+        "renderMacCodeBlock",
+        "renderMarkdownToElement"
+      ],
+      "removedExports": [],
+      "transformedBytes": 13216
+    },
+    {
+      "id": "/workspace/scratch/8030b5973da3/portfolio/node_modules/.pnpm/@zaakiyjs+signals@file+.zaakiy-packages+zaakiyjs-signals-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/signals/dist/index.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 14320,
+      "renderedLength": 13149,
+      "renderedExports": [
+        "signal",
+        "computed",
+        "effect",
+        "untrack"
+      ],
+      "removedExports": [
+        "foundationStatus",
+        "batch",
+        "flushSync"
+      ],
+      "transformedBytes": 14320
+    },
+    {
+      "id": "src/components/Footer.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 3985,
+      "renderedLength": 13015,
+      "renderedExports": [
+        "Footer"
+      ],
+      "removedExports": [],
+      "transformedBytes": 14188
+    },
+    {
+      "id": "/workspace/scratch/8030b5973da3/portfolio/node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/compiler.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 13549,
+      "renderedLength": 11347,
+      "renderedExports": [
+        "createElement",
+        "createText",
+        "setText",
+        "setProperty",
+        "setAttribute",
+        "setClass",
+        "setStyle",
+        "bindText",
+        "bindProperty",
+        "bindAttribute",
+        "bindClass",
+        "bindMountedRef",
+        "listen"
+      ],
+      "removedExports": [
+        "bindStyle",
+        "bindRef",
+        "listenStable",
+        "cloneStatic"
+      ],
+      "transformedBytes": 13549
+    },
+    {
+      "id": "/workspace/scratch/8030b5973da3/portfolio/node_modules/.pnpm/@zaakiyjs+core@file+.zaakiy-packages+zaakiyjs-core-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/core/dist/owner.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 12279,
+      "renderedLength": 10290,
+      "renderedExports": [
+        "createOwner",
+        "runWithOwner",
+        "getOwner",
+        "onCleanup",
+        "onMount",
+        "mountOwner",
+        "disposeOwner",
+        "initializeOwnedComponent"
+      ],
+      "removedExports": [
+        "assertLiveOwner",
+        "assertReadableOwner",
+        "deactivateOwner",
+        "suspendOwner",
+        "activateOwner",
+        "transferOwner",
+        "ownDisposable",
+        "ownEffect",
+        "getOwnerProviders",
+        "peekOwnerProviders"
+      ],
+      "transformedBytes": 12279
+    },
+    {
+      "id": "src/data/experience.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 9832,
+      "renderedLength": 9756,
+      "renderedExports": [
+        "EXPERIENCE"
+      ],
+      "removedExports": [],
+      "transformedBytes": 12039
+    },
+    {
+      "id": "src/pages/ContactPage.tsx",
+      "chunk": "assets/ContactPage-B0-xIAc8.js",
+      "originalLength": 1409,
+      "renderedLength": 5112,
+      "renderedExports": [
+        "ContactPage"
+      ],
+      "removedExports": [],
+      "transformedBytes": 5940
+    },
+    {
+      "id": "src/router/routes.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 6705,
+      "renderedLength": 4834,
+      "renderedExports": [
+        "normalizePathname",
+        "parseRoute",
+        "buildPath",
+        "switchLocalePath",
+        "saveLocalePreference"
+      ],
+      "removedExports": [
+        "getAllIndexableRoutes"
+      ],
+      "transformedBytes": 6019
+    },
+    {
+      "id": "/workspace/scratch/8030b5973da3/portfolio/node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/lifecycle.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 4651,
+      "renderedLength": 4531,
+      "renderedExports": [
+        "createControlledHandle",
+        "finite"
+      ],
+      "removedExports": [],
+      "transformedBytes": 4651
+    },
+    {
+      "id": "src/motion/transitions.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 5548,
+      "renderedLength": 4523,
+      "renderedExports": [
+        "prefersReducedMotion",
+        "animateRouteEnter",
+        "animateLocaleSwitch",
+        "registerScrollProgressBar",
+        "registerHomeAnimations"
+      ],
+      "removedExports": [],
+      "transformedBytes": 4659
+    },
+    {
+      "id": "src/data/skills.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 4545,
+      "renderedLength": 4435,
+      "renderedExports": [
+        "EXPERTISE_PILLARS",
+        "SKILL_GROUPS"
+      ],
+      "removedExports": [],
+      "transformedBytes": 5225
+    },
+    {
+      "id": "/workspace/scratch/8030b5973da3/portfolio/node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/scroll.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 3871,
+      "renderedLength": 3754,
+      "renderedExports": [
+        "observeViewport",
+        "observeScrollProgress"
+      ],
+      "removedExports": [],
+      "transformedBytes": 3871
+    },
+    {
+      "id": "src/services/devto.ts",
+      "chunk": "assets/devto-DoVTqbOM.js",
+      "originalLength": 6448,
+      "renderedLength": 3592,
+      "renderedExports": [
+        "extractDevSlug",
+        "normalizeDevApiItem",
+        "getCachedFallbackArticles",
+        "fetchDevToArticles",
+        "fetchDevToArticleDetail"
+      ],
+      "removedExports": [
+        "extractMarkdownBlocks"
+      ],
+      "transformedBytes": 5004
+    },
+    {
+      "id": "/workspace/scratch/8030b5973da3/portfolio/node_modules/.pnpm/@zaakiyjs+seo@file+.zaakiy-packages+zaakiyjs-seo-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/seo/dist/structured.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 3165,
+      "renderedLength": 3011,
+      "renderedExports": [
+        "validateStructuredData",
+        "serializeJsonLd"
+      ],
+      "removedExports": [
+        "defineStructuredData"
+      ],
+      "transformedBytes": 3165
+    },
+    {
+      "id": "/workspace/scratch/8030b5973da3/portfolio/node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/animate.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 2875,
+      "renderedLength": 2767,
+      "renderedExports": [
+        "animateElement"
+      ],
+      "removedExports": [],
+      "transformedBytes": 2875
+    },
+    {
+      "id": "src/data/site.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 2964,
+      "renderedLength": 2546,
+      "renderedExports": [
+        "SITE_URL",
+        "PERSON",
+        "SOCIAL_LINKS",
+        "HIGHLIGHTS",
+        "COLLABORATION_AREAS"
+      ],
+      "removedExports": [],
+      "transformedBytes": 3200
+    },
+    {
+      "id": "src/seo/head.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 3290,
+      "renderedLength": 2420,
+      "renderedExports": [
+        "robotsForHost",
+        "syncDocumentHead"
+      ],
+      "removedExports": [
+        "getRouteSeoData"
+      ],
+      "transformedBytes": 2866
+    },
+    {
+      "id": "/workspace/scratch/8030b5973da3/portfolio/node_modules/.pnpm/@zaakiyjs+seo@file+.zaakiy-packages+zaakiyjs-seo-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/seo/dist/url.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 2547,
+      "renderedLength": 2292,
+      "renderedExports": [
+        "normalizeCanonical"
+      ],
+      "removedExports": [
+        "escapeHtml",
+        "escapeXml"
+      ],
+      "transformedBytes": 2547
+    },
+    {
+      "id": "\u0000vite/preload-helper.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 2542,
+      "renderedLength": 2206,
+      "renderedExports": [
+        "__vitePreload"
+      ],
+      "removedExports": [],
+      "transformedBytes": 2542
+    },
+    {
+      "id": "/workspace/scratch/8030b5973da3/portfolio/node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/index.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 3716,
+      "renderedLength": 2155,
+      "renderedExports": [
+        "mount"
+      ],
+      "removedExports": [
+        "foundationStatus",
+        "hydrate"
+      ],
+      "transformedBytes": 3716
+    },
+    {
+      "id": "src/data/generated/github-repos.json",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 1601,
+      "renderedLength": 1283,
+      "renderedExports": [
+        "repos",
+        "default"
+      ],
+      "removedExports": [
+        "syncedAt",
+        "source"
+      ],
+      "transformedBytes": 1412
+    },
+    {
+      "id": "\u0000vite/modulepreload-polyfill.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 1280,
+      "renderedLength": 1280,
+      "renderedExports": [],
+      "removedExports": [],
+      "transformedBytes": 1280
+    },
+    {
+      "id": "src/data/content-feeds.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 1601,
+      "renderedLength": 852,
+      "renderedExports": [
+        "DEV_ARTICLES",
+        "GITHUB_REPOS",
+        "formatLocalizedDate",
+        "getRelatedArticles"
+      ],
+      "removedExports": [
+        "getTopArticleTags"
+      ],
+      "transformedBytes": 1390
+    },
+    {
+      "id": "src/components/SafeLink.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 1054,
+      "renderedLength": 560,
+      "renderedExports": [
+        "isSafeHttpOrRelativeUrl",
+        "bindSafeHref",
+        "bindSafeImgSrc"
+      ],
+      "removedExports": [],
+      "transformedBytes": 618
+    },
+    {
+      "id": "src/main.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 377,
+      "renderedLength": 458,
+      "renderedExports": [],
+      "removedExports": [],
+      "transformedBytes": 785
+    },
+    {
+      "id": "src/utils/analytics.ts",
+      "chunk": "assets/analytics-BdglBv3T.js",
+      "originalLength": 1030,
+      "renderedLength": 347,
+      "renderedExports": [
+        "trackEvent"
+      ],
+      "removedExports": [],
+      "transformedBytes": 355
+    },
+    {
+      "id": "\u0000virtual:zaakiy-styles.css",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 0,
+      "renderedLength": 0,
+      "renderedExports": [],
+      "removedExports": [],
+      "transformedBytes": null
+    },
+    {
+      "id": "src/styles/theme.css",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 41020,
+      "renderedLength": 0,
+      "renderedExports": [],
+      "removedExports": [],
+      "transformedBytes": null
+    },
+    {
+      "id": "index.html",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "originalLength": 3115,
+      "renderedLength": 0,
+      "renderedExports": [],
+      "removedExports": [],
+      "transformedBytes": 61
+    }
+  ],
+  "mapped": [
+    {
+      "id": "../../src/data/seo-pages.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 107412,
+      "minifiedEstimatedBytes": 93730,
+      "isolatedGzipEstimate": 24963,
+      "isolatedBrotliEstimate": 20732
+    },
+    {
+      "id": "../../src/data/case-studies.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 84956,
+      "minifiedEstimatedBytes": 76440,
+      "isolatedGzipEstimate": 23824,
+      "isolatedBrotliEstimate": 19854
+    },
+    {
+      "id": "../../src/components/FigmaIllustrations.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 24425,
+      "minifiedEstimatedBytes": 42519,
+      "isolatedGzipEstimate": 7207,
+      "isolatedBrotliEstimate": 5339
+    },
+    {
+      "id": "../../src/data/legacy-projects.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 29423,
+      "minifiedEstimatedBytes": 25318,
+      "isolatedGzipEstimate": 7558,
+      "isolatedBrotliEstimate": 6131
+    },
+    {
+      "id": "../../src/components/Footer.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 3995,
+      "minifiedEstimatedBytes": 24231,
+      "isolatedGzipEstimate": 7969,
+      "isolatedBrotliEstimate": 6514
+    },
+    {
+      "id": "../../src/pages/HomePage.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 19861,
+      "minifiedEstimatedBytes": 21998,
+      "isolatedGzipEstimate": 5614,
+      "isolatedBrotliEstimate": 4353
+    },
+    {
+      "id": "../../src/pages/AuthorityPage.tsx",
+      "chunk": "assets/AuthorityPage-gNahFYnn.js",
+      "sourceBytes": 15052,
+      "minifiedEstimatedBytes": 18456,
+      "isolatedGzipEstimate": 4629,
+      "isolatedBrotliEstimate": 3624
+    },
+    {
+      "id": "../../src/pages/CaseStudyPage.tsx",
+      "chunk": "assets/CaseStudyPage-8X4ZxYD9.js",
+      "sourceBytes": 12066,
+      "minifiedEstimatedBytes": 16994,
+      "isolatedGzipEstimate": 4449,
+      "isolatedBrotliEstimate": 3403
+    },
+    {
+      "id": "../../src/components/AskSanuWidget.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 14227,
+      "minifiedEstimatedBytes": 16286,
+      "isolatedGzipEstimate": 4994,
+      "isolatedBrotliEstimate": 3978
+    },
+    {
+      "id": "../../src/data/archive.ts",
+      "chunk": "assets/WorkPage-2b5d5v39.js",
+      "sourceBytes": 18755,
+      "minifiedEstimatedBytes": 15516,
+      "isolatedGzipEstimate": 5404,
+      "isolatedBrotliEstimate": 4467
+    },
+    {
+      "id": "../../src/data/i18n.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 17413,
+      "minifiedEstimatedBytes": 14874,
+      "isolatedGzipEstimate": 5779,
+      "isolatedBrotliEstimate": 4558
+    },
+    {
+      "id": "../../src/pages/ToolsPage.tsx",
+      "chunk": "assets/ToolsPage-BeAKXBBb.js",
+      "sourceBytes": 14094,
+      "minifiedEstimatedBytes": 14154,
+      "isolatedGzipEstimate": 4211,
+      "isolatedBrotliEstimate": 3446
+    },
+    {
+      "id": "../../src/data/blog-posts.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 17085,
+      "minifiedEstimatedBytes": 13799,
+      "isolatedGzipEstimate": 5512,
+      "isolatedBrotliEstimate": 4591
+    },
+    {
+      "id": "../../src/seo/registry.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 24341,
+      "minifiedEstimatedBytes": 13150,
+      "isolatedGzipEstimate": 4376,
+      "isolatedBrotliEstimate": 3588
+    },
+    {
+      "id": "../../src/App.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 11592,
+      "minifiedEstimatedBytes": 12292,
+      "isolatedGzipEstimate": 2131,
+      "isolatedBrotliEstimate": 1758
+    },
+    {
+      "id": "../../src/components/ContactSection.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 8783,
+      "minifiedEstimatedBytes": 10892,
+      "isolatedGzipEstimate": 3238,
+      "isolatedBrotliEstimate": 2653
+    },
+    {
+      "id": "../../src/data/experience.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 12107,
+      "minifiedEstimatedBytes": 10741,
+      "isolatedGzipEstimate": 4094,
+      "isolatedBrotliEstimate": 3203
+    },
+    {
+      "id": "../../src/data/tools.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 15813,
+      "minifiedEstimatedBytes": 10601,
+      "isolatedGzipEstimate": 4217,
+      "isolatedBrotliEstimate": 3586
+    },
+    {
+      "id": "../../src/pages/BlogPage.tsx",
+      "chunk": "assets/BlogPage-BY2z_Fju.js",
+      "sourceBytes": 11944,
+      "minifiedEstimatedBytes": 9444,
+      "isolatedGzipEstimate": 3232,
+      "isolatedBrotliEstimate": 2686
+    },
+    {
+      "id": "../../src/components/Icons.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 5574,
+      "minifiedEstimatedBytes": 9268,
+      "isolatedGzipEstimate": 1802,
+      "isolatedBrotliEstimate": 1530
+    },
+    {
+      "id": "../../src/pages/BlogArticlePage.tsx",
+      "chunk": "assets/BlogArticlePage-SDluKyHK.js",
+      "sourceBytes": 6933,
+      "minifiedEstimatedBytes": 8497,
+      "isolatedGzipEstimate": 2698,
+      "isolatedBrotliEstimate": 2218
+    },
+    {
+      "id": "../../src/utils/markdown.ts",
+      "chunk": "assets/BlogArticlePage-SDluKyHK.js",
+      "sourceBytes": 14915,
+      "minifiedEstimatedBytes": 7952,
+      "isolatedGzipEstimate": 2623,
+      "isolatedBrotliEstimate": 2299
+    },
+    {
+      "id": "../../src/pages/AboutPage.tsx",
+      "chunk": "assets/AboutPage-DoMSSeuH.js",
+      "sourceBytes": 6609,
+      "minifiedEstimatedBytes": 7697,
+      "isolatedGzipEstimate": 2373,
+      "isolatedBrotliEstimate": 1886
+    },
+    {
+      "id": "../../src/components/Navbar.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 5930,
+      "minifiedEstimatedBytes": 6779,
+      "isolatedGzipEstimate": 2127,
+      "isolatedBrotliEstimate": 1774
+    },
+    {
+      "id": "../../src/pages/WorkPage.tsx",
+      "chunk": "assets/WorkPage-2b5d5v39.js",
+      "sourceBytes": 8624,
+      "minifiedEstimatedBytes": 5455,
+      "isolatedGzipEstimate": 1733,
+      "isolatedBrotliEstimate": 1428
+    },
+    {
+      "id": "../../../portfolio/node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/regions.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 29510,
+      "minifiedEstimatedBytes": 5448,
+      "isolatedGzipEstimate": 2255,
+      "isolatedBrotliEstimate": 2027
+    },
+    {
+      "id": "../../../portfolio/node_modules/.pnpm/@zaakiyjs+signals@file+.zaakiy-packages+zaakiyjs-signals-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/signals/dist/index.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 14320,
+      "minifiedEstimatedBytes": 5307,
+      "isolatedGzipEstimate": 1858,
+      "isolatedBrotliEstimate": 1685
+    },
+    {
+      "id": "../../../portfolio/node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/compiler.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 13549,
+      "minifiedEstimatedBytes": 4637,
+      "isolatedGzipEstimate": 1788,
+      "isolatedBrotliEstimate": 1547
+    },
+    {
+      "id": "../../src/data/skills.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 5320,
+      "minifiedEstimatedBytes": 4484,
+      "isolatedGzipEstimate": 1971,
+      "isolatedBrotliEstimate": 1526
+    },
+    {
+      "id": "../../../portfolio/node_modules/.pnpm/@zaakiyjs+core@file+.zaakiy-packages+zaakiyjs-core-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/core/dist/owner.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 12279,
+      "minifiedEstimatedBytes": 4160,
+      "isolatedGzipEstimate": 1407,
+      "isolatedBrotliEstimate": 1239
+    },
+    {
+      "id": "../../src/router/routes.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 6705,
+      "minifiedEstimatedBytes": 2952,
+      "isolatedGzipEstimate": 875,
+      "isolatedBrotliEstimate": 769
+    },
+    {
+      "id": "../../src/motion/transitions.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 5559,
+      "minifiedEstimatedBytes": 2621,
+      "isolatedGzipEstimate": 994,
+      "isolatedBrotliEstimate": 828
+    },
+    {
+      "id": "../../src/data/site.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 3438,
+      "minifiedEstimatedBytes": 2611,
+      "isolatedGzipEstimate": 1328,
+      "isolatedBrotliEstimate": 1016
+    },
+    {
+      "id": "../../src/services/devto.ts",
+      "chunk": "assets/devto-DoVTqbOM.js",
+      "sourceBytes": 6448,
+      "minifiedEstimatedBytes": 2158,
+      "isolatedGzipEstimate": 993,
+      "isolatedBrotliEstimate": 865
+    },
+    {
+      "id": "../../src/pages/ContactPage.tsx",
+      "chunk": "assets/ContactPage-B0-xIAc8.js",
+      "sourceBytes": 1409,
+      "minifiedEstimatedBytes": 2081,
+      "isolatedGzipEstimate": 806,
+      "isolatedBrotliEstimate": 674
+    },
+    {
+      "id": "../../../portfolio/node_modules/.pnpm/@zaakiyjs+dom@file+.zaakiy-packages+zaakiyjs-dom-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/dom/dist/index.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 3716,
+      "minifiedEstimatedBytes": 1836,
+      "isolatedGzipEstimate": 1029,
+      "isolatedBrotliEstimate": 870
+    },
+    {
+      "id": "../../../portfolio/node_modules/.pnpm/@zaakiyjs+seo@file+.zaakiy-packages+zaakiyjs-seo-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/seo/dist/structured.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 3165,
+      "minifiedEstimatedBytes": 1669,
+      "isolatedGzipEstimate": 768,
+      "isolatedBrotliEstimate": 650
+    },
+    {
+      "id": "../../src/seo/head.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 3290,
+      "minifiedEstimatedBytes": 1624,
+      "isolatedGzipEstimate": 659,
+      "isolatedBrotliEstimate": 556
+    },
+    {
+      "id": "../../../portfolio/node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/lifecycle.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 4651,
+      "minifiedEstimatedBytes": 1618,
+      "isolatedGzipEstimate": 747,
+      "isolatedBrotliEstimate": 658
+    },
+    {
+      "id": "../../../portfolio/node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/scroll.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 3871,
+      "minifiedEstimatedBytes": 1545,
+      "isolatedGzipEstimate": 664,
+      "isolatedBrotliEstimate": 571
+    },
+    {
+      "id": "../../../portfolio/node_modules/.pnpm/@zaakiyjs+motion@file+.zaakiy-packages+zaakiyjs-motion-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/motion/dist/animate.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 2875,
+      "minifiedEstimatedBytes": 1499,
+      "isolatedGzipEstimate": 680,
+      "isolatedBrotliEstimate": 584
+    },
+    {
+      "id": "../../../portfolio/node_modules/.pnpm/@zaakiyjs+seo@file+.zaakiy-packages+zaakiyjs-seo-0.1.0-beta.0.tgz/node_modules/@zaakiyjs/seo/dist/url.js",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 2547,
+      "minifiedEstimatedBytes": 1357,
+      "isolatedGzipEstimate": 727,
+      "isolatedBrotliEstimate": 625
+    },
+    {
+      "id": "../../src/main.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 377,
+      "minifiedEstimatedBytes": 673,
+      "isolatedGzipEstimate": 409,
+      "isolatedBrotliEstimate": 330
+    },
+    {
+      "id": "../../src/data/content-feeds.ts",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 1601,
+      "minifiedEstimatedBytes": 477,
+      "isolatedGzipEstimate": 311,
+      "isolatedBrotliEstimate": 290
+    },
+    {
+      "id": "../../src/components/SafeLink.tsx",
+      "chunk": "assets/index-Cx_vXIjO.js",
+      "sourceBytes": 1054,
+      "minifiedEstimatedBytes": 249,
+      "isolatedGzipEstimate": 147,
+      "isolatedBrotliEstimate": 144
+    },
+    {
+      "id": "../../src/utils/analytics.ts",
+      "chunk": "assets/analytics-BdglBv3T.js",
+      "sourceBytes": 1030,
+      "minifiedEstimatedBytes": 232,
+      "isolatedGzipEstimate": 188,
+      "isolatedBrotliEstimate": 151
+    }
+  ],
+  "sourceMapping": {
+    "assets/index-Cx_vXIjO.js": {
+      "mapped": 447685,
+      "unmapped": 15879,
+      "total": 462651,
+      "actualCodeBytes": 463564,
+      "coverage": 0.9657458301334875
+    },
+    "assets/AboutPage-DoMSSeuH.js": {
+      "mapped": 7697,
+      "unmapped": 3867,
+      "total": 11464,
+      "actualCodeBytes": 11564,
+      "coverage": 0.665600138360429
+    },
+    "assets/WorkPage-2b5d5v39.js": {
+      "mapped": 20971,
+      "unmapped": 7604,
+      "total": 28477,
+      "actualCodeBytes": 28575,
+      "coverage": 0.7338932633420823
+    },
+    "assets/CaseStudyPage-8X4ZxYD9.js": {
+      "mapped": 16994,
+      "unmapped": 3275,
+      "total": 20100,
+      "actualCodeBytes": 20269,
+      "coverage": 0.8384232078543589
+    },
+    "assets/BlogPage-BY2z_Fju.js": {
+      "mapped": 9444,
+      "unmapped": 4957,
+      "total": 14307,
+      "actualCodeBytes": 14401,
+      "coverage": 0.6557877925144088
+    },
+    "assets/BlogArticlePage-SDluKyHK.js": {
+      "mapped": 16449,
+      "unmapped": 1426,
+      "total": 17798,
+      "actualCodeBytes": 17875,
+      "coverage": 0.9202237762237763
+    },
+    "assets/devto-DoVTqbOM.js": {
+      "mapped": 2158,
+      "unmapped": 41,
+      "total": 2198,
+      "actualCodeBytes": 2199,
+      "coverage": 0.9813551614370168
+    },
+    "assets/ToolsPage-BeAKXBBb.js": {
+      "mapped": 14154,
+      "unmapped": 1875,
+      "total": 15915,
+      "actualCodeBytes": 16029,
+      "coverage": 0.8830245180610145
+    },
+    "assets/AuthorityPage-gNahFYnn.js": {
+      "mapped": 18456,
+      "unmapped": 7380,
+      "total": 25632,
+      "actualCodeBytes": 25836,
+      "coverage": 0.7143520668834185
+    },
+    "assets/analytics-BdglBv3T.js": {
+      "mapped": 232,
+      "unmapped": 1,
+      "total": 232,
+      "actualCodeBytes": 233,
+      "coverage": 0.9957081545064378
+    },
+    "assets/ContactPage-B0-xIAc8.js": {
+      "mapped": 2081,
+      "unmapped": 341,
+      "total": 2402,
+      "actualCodeBytes": 2422,
+      "coverage": 0.8592072667217175
+    }
+  }
+}

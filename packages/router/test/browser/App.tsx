@@ -1,6 +1,6 @@
 import { createContext, createOwner, disposeOwner, onCleanup, onMount, provide } from "@zaakiyjs/core";
 import { signal } from "@zaakiyjs/signals";
-import { createBrowserHistory, createBrowserRestoration, createRouter, definePageAdapter, defineRoute } from "@zaakiyjs/router";
+import { bindRoutePrefetch, createBrowserHistory, createBrowserRestoration, createRouter, definePageAdapter, defineRoute } from "@zaakiyjs/router";
 import type { PageAdapter, Router, NavigationResult } from "@zaakiyjs/router";
 
 const Repository = createContext<{ label(id: string): string }>("router-browser-repository");
@@ -11,6 +11,7 @@ export interface RouterBrowserMetrics {
   productSetup: number;
   productCleanup: number;
   productMount: number;
+  lazyModuleEvaluations: number;
   lazySetup: number;
   lazyCleanup: number;
   slowAborts: number;
@@ -20,7 +21,7 @@ export interface RouterBrowserMetrics {
 export const metrics: RouterBrowserMetrics = {
   shellSetup: 0, shellCleanup: 0,
   productSetup: 0, productCleanup: 0, productMount: 0,
-  lazySetup: 0, lazyCleanup: 0, slowAborts: 0,
+  lazyModuleEvaluations: 0, lazySetup: 0, lazyCleanup: 0, slowAborts: 0,
   announcements: []
 };
 
@@ -81,12 +82,15 @@ export function bootstrapRouter(host: Element): {
             <button id="nav-home" type="button" onClick={() => { void router.navigate("/app/"); }}>Home</button>
             <button id="nav-product" type="button" onClick={() => { void router.navigate(router.href({ route: product, params: { id: "alpha" } })); }}>Product</button>
             <button id="nav-lazy" type="button" onClick={() => { void router.navigate("/app/lazy"); }}>Lazy</button>
+            <a id="prefetch-lazy" href="/app/lazy">Prefetch lazy on focus</a>
           </nav>
           <div id="route-outlet"></div>
         </section>
       ) as unknown as HTMLElement;
       const outlet = node.querySelector("#route-outlet");
-      if (!outlet) throw new Error("Compiled shell is missing #route-outlet");
+      const link = node.querySelector<HTMLAnchorElement>("#prefetch-lazy");
+      if (!outlet || !link) throw new Error("Compiled shell is missing outlet or prefetch link");
+      bindRoutePrefetch(router, link, { trigger: "focus", delayMs: 30 });
       return { node, outlet };
     }
   };

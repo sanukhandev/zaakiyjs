@@ -22,6 +22,10 @@ class Scope implements OwnerScope {
   private mountCallbacks: Cleanup[] | undefined;
   private providerMap: Map<symbol, unknown> | undefined;
   get providers(): Map<symbol, unknown> { return this.providerMap ??= new Map(); }
+  readProviders(): ReadonlyMap<symbol, unknown> | undefined {
+    this.ensureReadable();
+    return this.providerMap;
+  }
   componentInitialized = false;
   /** Provider reads remain valid while teardown callbacks execute. */
   private cleanupInProgress = false;
@@ -318,4 +322,9 @@ function cleanupAfterFailure(scope: Scope, reason: unknown): unknown {
 /** Internal owner storage is accessible only to this package's context module. */
 export function getOwnerProviders(owner: OwnerScope): Map<symbol, unknown> {
   return asScope(owner).providers;
+}
+
+/** Internal context lookup without allocating provider storage on non-provider scopes. */
+export function peekOwnerProviders(owner: OwnerScope): ReadonlyMap<symbol, unknown> | undefined {
+  return asScope(owner).readProviders();
 }

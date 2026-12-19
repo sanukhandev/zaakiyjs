@@ -8,7 +8,7 @@ Native DOM target and owner-scoped browser runtime for compiler-generated Zaakiy
 - `@zaakiyjs/dom/compiler`: frozen v1 primitives `createElement`, `createText`, `setText`, `setProperty`, `setAttribute`, `bindText`, `bindProperty`, and `listen`.
 - Additional browser helpers: `setClass`, `setStyle`, `bindAttribute`, `bindClass`, `bindStyle`, `bindRef`, `listenStable`, and `cloneStatic`.
 
-`bind*` functions connect render-phase signal effects to core owner cleanup. A read tracks only signals accessed by that binding. `setText` updates `Text.data` only when changed. Reactive boolean or nullish JSX children normalize to empty text, matching the compiler's nonreactive lowering. Immutable templates are constructed DOM nodes cloned with `cloneNode(true)`; HTML strings are never parsed.
+`bind*` functions connect render-phase signal effects to core owner cleanup. A read tracks only signals accessed by that binding. Each reactive binding shares the same idempotent disposer between manual and owner cleanup; replacing the returned handle's method cannot prevent owner teardown or retain a queued render effect. `setText` updates `Text.data` only when changed. Reactive boolean or nullish JSX children normalize to empty text, matching the compiler's nonreactive lowering. Immutable templates are constructed DOM nodes cloned with `cloneNode(true)`; HTML strings are never parsed.
 
 ## Hand-authored compiler ABI fixture
 
@@ -77,3 +77,9 @@ This is intentionally separate from the frozen immediate-disposal `bindCondition
 ## Compiler-generated default JSX child outlet (IR v2)
 
 The additive `mountOwnedSlot(value, host)` helper accepts only branded handles created by `createOwnedNativeSlot`. The optional compiler mode `componentSlots: true` turns direct JSX children into a caller-owner-scoped factory, and a callee's `{props.children}` inside a native element into the corresponding outlet call. Owner disposal removes the exact anchored child range. This is not named slot compilation, general child arrays or hydration. See [ADR 0013](../../docs/adr/0013-component-slots-ir2.md).
+
+## ESM feature boundaries
+
+Core, Signals, DOM, Store and Async publish ESM with named exports and accurate `sideEffects: false` declarations. Their module initialization allocates private in-memory state only; host work (DOM operations, listeners, network requests, timers and resources) starts explicitly through called APIs. Compiler-facing helpers stay behind `@zaakiyjs/dom/compiler`; no runtime import of TypeScript, the Vite plugin, compiler/AI or SSR is needed. This audit intentionally retains the existing public export map rather than introducing redundant granular entry points; feature absence is enforced by production bundle fixtures.
+
+Compared with pinned main (`ef3d46357114d3f038a2e46165a31313d2ad283b`), locally built DOM ESM independently minified with Vite/esbuild (ES2020) shrank by 47 raw bytes; summed independent gzip increased by 7 bytes and Brotli decreased by 3 bytes. This does not measure browser transfer or hydration latency.

@@ -10,7 +10,7 @@ export type Versions = Readonly<Record<"core" | "dom" | "signals" | "styles" | "
 const requiredFiles = ["package.json.tmpl", "tsconfig.json", "vite.config.ts", "zaakiy.config.ts",
   "index.html", "src/App.tsx", "src/main.tsx", "src/base.css", "tests/scaffold.test.mjs", "gitignore.tmpl", "README.md.tmpl"] as const;
 const templateBlobHashes: Readonly<Record<string, string>> = {
-  "package.json.tmpl": "3eca175929ee83218ae28495c95b2d65587f9c24",
+  "package.json.tmpl": "4d3741c1721d38f1901430970e5ab68a15557ec1",
   "tsconfig.json": "aa954827ae95e597ebc6e4ea0753e2994be3cb92",
   "vite.config.ts": "0e7a21d01597b11497c1aad4c0b01e1e5e001423",
   "zaakiy.config.ts": "23aa46f725bbb7b3704a07ec83addb481d01bfe7",

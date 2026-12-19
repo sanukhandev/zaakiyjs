@@ -6,11 +6,13 @@ on:
       - "packages/compat/**"
       - "pnpm-lock.yaml"
       - "scripts/ci/verify-workspaces.mjs"
+      - "scripts/ci/install-playwright-browsers.sh"
       - ".github/workflows/compat-browser.yml"
   push:
     branches: [main, 'perf/**']
     paths:
       - "benchmarks/**"
+      - "scripts/ci/install-playwright-browsers.sh"
       - "packages/compat/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/compat-browser.yml"

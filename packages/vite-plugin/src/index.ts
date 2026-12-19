@@ -39,3 +39,11 @@ export interface VirtualCssContract {
 export type VitePluginFactory<Plugin> = (options?: ZaakiyViteOptions) => Plugin;
 
 export { zaakiyPlugin } from "./plugin.js";
+export { zaakiyBundleReport } from "./bundle-report.js";
+export type {
+  ByteTotals, BundleBudgets, ZaakiyBundleReportOptions, BundleModuleAttribution,
+  BundleAsset, BundlePayload, BundleEntry, BundleViolation, ZaakiyBundleReport,
+  BundleRouteDescriptor, BundleRoute, SharedRouteAsset, DuplicatePackage
+} from "./bundle-report.js";
+export { zaakiyProductionOptimization } from "./optimization.js";
+export type { ZaakiyConfig, ZaakiyProductionOptimization } from "./optimization.js";

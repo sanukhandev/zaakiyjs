@@ -54,6 +54,9 @@ For rendered pages, register real compiled native-node page adapters; defining a
 
 Exported symbols detected in the package root `src/index.ts`. Platform-specific subpaths and structural contracts are explained in the detailed guide and package manifest.
 
+- `RoutePrefetchOptions`
+- `bindRoutePrefetch`
+- `LinkPrefetchOptions`
 - `BrowserRestorationOptions`
 - `CancellationReason`
 - `DefinedRoute`
@@ -199,3 +202,8 @@ The host server/CDN must serve the application's entry document for deep links a
 - [Public source exports](https://github.com/sanukhandev/zaakiyjs/blob/9f6c6603c98ca566c2fed6fed34cc770f6a72960/packages/router/src/index.ts)
 - [Package test cases](https://github.com/sanukhandev/zaakiyjs/tree/9f6c6603c98ca566c2fed6fed34cc770f6a72960/packages/router/test)
 - Update this page when public APIs, runtime semantics or platform guarantees change.
+
+
+### Explicit module prefetch
+
+Use `router.prefetch(target)` only for routes whose lazy module initialization is safe to perform early. It loads the module but does not run guards, loaders, page setup, or navigate. Use `bindRoutePrefetch(router, anchor, { owner, trigger: "intent" })` for owner-scoped pointer and keyboard intent. A native anchor's current same-origin href is checked at trigger time; disposal cancels scheduled work. Speculative module imports already started cannot be physically aborted. See the package README for lifecycle and failure semantics.

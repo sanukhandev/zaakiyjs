@@ -2,6 +2,9 @@ import { onCleanup, onMount } from "@zaakiyjs/core";
 import type { PageAdapter } from "@zaakiyjs/router";
 import { metrics } from "./App";
 
+// Module evaluation is intentionally observable in this fixture only.
+metrics.lazyModuleEvaluations++;
+
 export const adapter: PageAdapter = {
   setup() {
     metrics.lazySetup++;

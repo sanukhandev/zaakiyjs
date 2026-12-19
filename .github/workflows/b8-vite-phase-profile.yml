@@ -10,6 +10,7 @@ on:
       - 'packages/core/**'
       - 'packages/dom/**'
       - 'benchmarks/vite-production-*.mjs'
+      - 'benchmarks/vite-production-codegen-review.json'
       - 'benchmarks/microbench-vite-phase-profile.mjs'
       - 'benchmarks/report-vite-phase-profile.mjs'
       - '.github/workflows/b8-vite-phase-profile.yml'
@@ -57,10 +58,10 @@ jobs:
           mkdir -p benchmark-artifacts
           node benchmarks/microbench-vite-phase-profile.mjs .benchmark-b5 benchmark-artifacts/b8-vite-frozen.json
           node benchmarks/microbench-vite-phase-profile.mjs . benchmark-artifacts/b8-vite-candidate.json
-          # B8 now spans intentional core/signals/dom runtime changes. Strict
-          # comparison remains the default CLI mode; this integrated gate
-          # requires identical generated TSX, CSS, manifest shape and behavior.
-          node benchmarks/report-vite-phase-profile.mjs benchmark-artifacts reviewed-runtime-delta
+          # Strict remains the default. Intentional compiler changes must be
+          # bound to exact reviewed frozen/candidate hashes for each fixture.
+          # CSS, fixture, normalized metadata and native behavior remain exact.
+          node benchmarks/report-vite-phase-profile.mjs benchmark-artifacts reviewed-codegen-delta
           cat benchmark-artifacts/b8-vite-phase-report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Archive raw build phase evidence
         if: always()

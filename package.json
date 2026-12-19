@@ -26,12 +26,12 @@
     "turbo": "2.5.8",
     "typescript": "5.9.3",
     "typescript-eslint": "8.46.0",
-    "vite": "6.4.5",
+    "vite": "6.4.6",
     "vitest": "3.2.4"
   },
   "pnpm": {
     "overrides": {
-      "vite": "6.4.5"
+      "vite": "6.4.6"
     }
   }
 }

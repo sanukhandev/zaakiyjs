@@ -182,23 +182,19 @@ function bind(owner: OwnerScope, run: () => void): BindingHandle {
   if (owner.disposed) throw new Error("Cannot bind to disposed owner");
   return runWithOwner(owner, () => {
     const active = effect(run, { phase: "render" });
-    let closed = false;
-    const handle: BindingHandle = {
-      dispose(): void {
-        if (closed) return;
-        closed = true;
-        active.dispose();
-      }
-    };
+    // Effects already dispose idempotently. Reuse one closure for manual
+    // and owner cleanup, and do not rely on a mutable public handle during
+    // teardown (overwriting the handle cannot leak an owner's effect).
+    const dispose = (): void => active.dispose();
     try {
-      onCleanup(() => handle.dispose());
+      onCleanup(dispose);
     } catch (error) {
-      try { handle.dispose(); } catch (cleanupError) {
+      try { dispose(); } catch (cleanupError) {
         throw new AggregateError([error, cleanupError], "DOM binding registration failed");
       }
       throw error;
     }
-    return handle;
+    return { dispose };
   });
 }
 

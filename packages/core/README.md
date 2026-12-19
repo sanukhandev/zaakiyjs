@@ -102,3 +102,16 @@ These exported functions are **compile-time intrinsics**, not runtime JSX compon
 ## Compile-time named slot marker
 
 `Slot` is a compile-only Core intrinsic under opted-in IR v2. `<Slot name="header" />` mounts a caller-owned native factory into a native parent. A caller supplies `header={<h2>Title</h2>}` and the prop is typed as `JSXChild`. Slot names are static and allowlisted; arbitrary JSX expressions in unrelated props are still forbidden. Uncompiled calls to `Slot` throw (ADR 0013).
+
+## Context lookup allocation optimization
+
+Context lookup now traverses existing provider maps without creating an empty map at every non-provider owner. Providing a value (including `undefined`) still creates storage, nearest-provider shadowing is unchanged, and disposal retains providers through cleanup before clearing them. Context lookup after disposal remains forbidden.
+
+Reproduce against equivalent built Core artifacts with alternating fresh Node processes:
+
+```sh
+node --expose-gc packages/core/benchmarks/context-allocations.bench.mjs /path/to/baseline/dist/index.js
+node --expose-gc packages/core/benchmarks/context-allocations.bench.mjs packages/core/dist/index.js
+```
+
+Three alternating local Linux Node 24.24.0 runs against pinned main (`ef3d46357114d3f038a2e46165a31313d2ad283b`) measured median post-GC heap deltas of **48,489,800 → 20,886,096 bytes** for 150,000 child owners resolving a shared inherited provider (56.93% reduction). Each run validates every value and all child disposal/parent detachment. Median combined allocation, lookup and GC time was 145.11 → 81.35 ms; this does not establish a browser/hydration throughput guarantee. Independently minified ESM files (Vite/esbuild ES2020) grew by 123 raw bytes, 26 gzip bytes and 27 Brotli bytes (per-file sums, not a bundled transfer size).
