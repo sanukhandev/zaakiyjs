@@ -9,14 +9,17 @@ const pkgs=(v="1.2.3")=>({
 });
 const stable=(p)=>({stable:Object.fromEntries(Object.entries(p).map(([n,v])=>[n,v.version])),channel:"stable"});
 const plan=(p,intents,opts={})=>makePlan({packages:p,previous:stable(p),intents,channel:"stable",sourceSha:sha,...opts});
-test("custom PR taxonomy and no-release policy",()=>{
+test("Conventional Commit versioning and no-release policy",()=>{
   const p=pkgs(), paths=["packages/signals/src/signal.ts"];
-  assert.deepEqual(classify("feat(signals): public API",paths,p),{[sig]:"major"});
+  assert.deepEqual(classify("feat(signals): public API",paths,p),{[sig]:"minor"});
+  assert.deepEqual(classify("feat(signals)!: breaking API",paths,p),{[sig]:"major"});
+  assert.deepEqual(classify("fix(signals): breaking fix",paths,p,"\nBREAKING CHANGE: callers must update"),{[sig]:"major"});
   assert.deepEqual(classify("change: additive API",paths,p),{[sig]:"minor"});
   assert.deepEqual(classify("fix: repair",paths,p),{[sig]:"patch"});
   assert.deepEqual(classify("docs: clarify",["packages/core/README.md"],p),{});
-  assert.throws(()=>classify("chore: hidden change",paths,p));
-  assert.throws(()=>classify("fix!: breaking",paths,p));
+  assert.deepEqual(classify("chore: implementation output changed",paths,p),{[sig]:"patch"});
+  assert.deepEqual(classify("chore: update tests only",["packages/signals/test/signal.test.ts"],p),{});
+  assert.deepEqual(classify("fix!: breaking",paths,p),{[sig]:"major"});
   assert.throws(()=>classify("release: unauthorized",paths,p));
   assert.throws(()=>classify("constructor: invalid",paths,p));
   assert.deepEqual(combine([{[sig]:"patch"},{[sig]:"major"},{[sig]:"minor",[http]:"patch"}]),{[sig]:"major",[http]:"patch"});

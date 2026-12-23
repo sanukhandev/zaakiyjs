@@ -6,6 +6,7 @@ const assert = (condition, message) => { if (!condition) throw new Error(message
 const shaPattern = /^[a-f0-9]{40}$/;
 const workflow = name => ".github/workflows/" + name + ".yml";
 const legacy = workflow("h4-hydration-locks");
+const orchestration = new Set([workflow("npm-publish"), workflow("release-prepare")]);
 const required = ["quality", "release-hardening", "production-benchmark", "m1-browser-matrix", "cli-generated-app-acceptance"].map(workflow);
 // Only these exact release-control files may change after the original version PR.
 // Never allow package sources/manifests, locks, build scripts, benchmark definitions, or CI test gates.
@@ -47,13 +48,13 @@ function exactRuns(pages, sha, event) {
 export function validatePushRuns(pages, sha) {
   const runs = latest(exactRuns(pages, sha, "push"));
   assert(runs.every(run => run.head_branch === "main"), "Push evidence is not from main: " + sha);
-  const ignored = runs.filter(run => run.path === legacy);
-  const active = runs.filter(run => run.path !== legacy);
+  const ignored = runs.filter(run => run.path === legacy || orchestration.has(run.path));
+  const active = runs.filter(run => run.path !== legacy && !orchestration.has(run.path));
   const missing = required.filter(path => !active.some(run => run.path === path));
   const failed = active.filter(run => !passed(run)).map(run => run.path + " (" + run.status + "/" + run.conclusion + ", run " + run.id + ")");
   assert(!missing.length && !failed.length,
     "Post-merge CI incomplete for " + sha + "; missing: " + (missing.join(", ") || "none") + "; not passed: " + (failed.join(", ") || "none"));
-  return {sha, passed: active.map(run => ({path: run.path, id: run.id})), ignored: ignored.map(run => ({path: run.path, id: run.id, reason: "Retired branch-only comparator lock generator; not a main certification gate"}))};
+  return {sha, passed: active.map(run => ({path: run.path, id: run.id})), ignored: ignored.map(run => ({path: run.path, id: run.id, reason: run.path === legacy ? "Retired branch-only comparator lock generator; not a main certification gate" : "Release orchestration; not a main certification gate"}))};
 }
 export function validateCorrection(paths, title, hardeningChange, stagingChange) {
   assert(/^ci(?:\([a-z0-9-]+\))?:\s+\S/.test(title), "Only explicitly classified ci: correction PRs may follow a release");

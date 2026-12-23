@@ -45,3 +45,47 @@ jobs:
         env:
           RELEASE_SHA: ${{ inputs.release_sha }}
         run: node scripts/release/npm-stage.mjs verify .generated/npm-release
+  release:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.repository == 'sanukhandev/zaakiyjs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_sha }}
+          persist-credentials: false
+      - name: Create package tags and GitHub Releases after registry verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          set -euo pipefail
+          while IFS=$'\t' read -r name version tag; do
+            release_tag="${name}@${version}"
+            release_flags=()
+            if [[ "$version" == *-* ]]; then release_flags+=(--prerelease); fi
+            encoded_tag=$(jq -rn --arg tag "$release_tag" '$tag | @uri')
+            if ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$encoded_tag" 2>/dev/null); then
+              type=$(jq -r '.object.type' <<<"$ref")
+              object=$(jq -r '.object.sha' <<<"$ref")
+              while [[ "$type" == tag ]]; do
+                annotated=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object")
+                type=$(jq -r '.object.type' <<<"$annotated")
+                object=$(jq -r '.object.sha' <<<"$annotated")
+              done
+              [[ "$type" == commit && "$object" == "$RELEASE_SHA" ]] || { echo "Existing tag points elsewhere: $release_tag" >&2; exit 1; }
+              if release=$(gh release view "$release_tag" --json isDraft,isPrerelease 2>/dev/null); then
+                expected_prerelease=false
+                [[ "$version" != *-* ]] || expected_prerelease=true
+                [[ $(jq -r .isDraft <<<"$release") == false && $(jq -r .isPrerelease <<<"$release") == "$expected_prerelease" ]] || { echo "Existing GitHub Release has incorrect flags: $release_tag" >&2; exit 1; }
+                echo "RELEASE EXISTS $release_tag"
+                continue
+              fi
+              gh release create "$release_tag" "${release_flags[@]}" --verify-tag --title "$name $version" --notes "Verified npm release from $RELEASE_SHA on dist-tag $tag."
+            else
+              gh release create "$release_tag" "${release_flags[@]}" --target "$RELEASE_SHA" --title "$name $version" --notes "Verified npm release from $RELEASE_SHA on dist-tag $tag."
+            fi
+          done < <(jq -r '.releases[] | [.name, .version, .tag] | @tsv' .release/manifest.json)
