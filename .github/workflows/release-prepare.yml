@@ -1,5 +1,7 @@
 name: Prepare npm Release PR
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
@@ -44,20 +46,28 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: node --test scripts/release/version-policy.test.mjs
       - name: Generate versions and independent changelogs
+        id: generate
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_MODE: ${{ inputs.mode }}
-          RELEASE_CHANNEL: ${{ inputs.channel }}
+          RELEASE_MODE: ${{ github.event_name == 'push' && 'changes' || inputs.mode }}
+          RELEASE_CHANNEL: ${{ github.event_name == 'push' && 'auto' || inputs.channel }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$(gh api repos/$GITHUB_REPOSITORY/branches/main --jq .commit.sha)"
-          node scripts/release/version-policy.mjs prepare
+          mkdir -p .generated
+          node scripts/release/version-policy.mjs prepare > .generated/plan.json
+          if ! jq -e '.releases | length > 0' .generated/plan.json >/dev/null; then
+            echo 'has_release=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo 'has_release=true' >> "$GITHUB_OUTPUT"
+          echo "channel=$(jq -r .channel .generated/plan.json)" >> "$GITHUB_OUTPUT"
           pnpm install --frozen-lockfile --ignore-scripts
           git add .release/manifest.json packages
-          mkdir -p .generated
           git diff --cached --binary > .generated/release.patch
           test -s .generated/release.patch
-      - uses: actions/upload-artifact@v4
+      - if: steps.generate.outputs.has_release == 'true'
+        uses: actions/upload-artifact@v4
         with:
           name: proposed-release
           path: |
@@ -66,10 +76,10 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
       - name: Open reviewable release PR
-        if: inputs.create_pr
+        if: steps.generate.outputs.has_release == 'true' && (github.event_name == 'push' || inputs.create_pr)
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_CHANNEL: ${{ inputs.channel }}
+          RELEASE_CHANNEL: ${{ steps.generate.outputs.channel }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$(gh api repos/$GITHUB_REPOSITORY/branches/main --jq .commit.sha)"

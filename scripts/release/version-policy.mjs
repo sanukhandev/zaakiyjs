@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 export const channels = ["alpha", "beta", "gamma", "rc", "stable"];
-export const bumpByPrefix = Object.freeze({feat:"major", change:"minor", fix:"patch"});
+export const bumpByPrefix = Object.freeze({feat:"minor", change:"minor", fix:"patch"});
 const ranks = {patch:1, minor:2, major:3};
 const noRelease = new Set(["docs","test","chore","ci","build","perf","refactor"]);
 const prefix = /^([a-z]+)(?:\([a-z0-9-]+\))?(!)?:\s+\S/;
@@ -40,7 +40,7 @@ export function releaseMetadataOnly(paths) {
   return paths.includes(".release/manifest.json") && paths.every(p=>p===".release/manifest.json" ||
     /^packages\/[^/]+\/(?:package\.json|CHANGELOG\.md)$/.test(p));
 }
-export function classify(title, paths, packages) {
+export function classify(title, paths, packages, body="") {
   const match=prefix.exec(title);
   assert(match,"PR title must use feat:, change:, fix:, docs:, chore:, ci:, test:, build:, perf:, refactor: or release:");
   const type=match[1], affected=packageChanges(paths,packages);
@@ -48,15 +48,14 @@ export function classify(title, paths, packages) {
     assert(releaseMetadataOnly(paths),"release: PRs may only contain generated release metadata");
     return {};
   }
-  const bump=Object.hasOwn(bumpByPrefix,type)?bumpByPrefix[type]:undefined;
+  const breaking=Boolean(match[2]) || /^BREAKING CHANGE:\s*\S/im.test(body);
+  const bump=breaking?"major":Object.hasOwn(bumpByPrefix,type)?bumpByPrefix[type]:undefined;
   if(bump){
-    assert(!match[2] || bump==="major","Breaking changes must use feat!: under ZaakiyJS policy");
     assert(affected.length,"Release PR title requires changed publishable package files");
     return Object.fromEntries(affected.map(name=>[name,bump]));
   }
   assert(noRelease.has(type) && !match[2],"Unknown or invalid non-release PR title");
-  assert(!affected.length,"Package changes require feat:, change: or fix:");
-  return {};
+  return Object.fromEntries(affected.map(name=>[name,"patch"]));
 }
 function dependencies(p, packages) {
   const entries = Object.entries({...p.dependencies,...p.optionalDependencies,...p.peerDependencies})
@@ -196,7 +195,7 @@ function mergedSources(base,head,packages){
     const exact=prs.filter(p=>p.merged_at && p.merge_commit_sha===sha && p.base.ref==="main");
     assert(exact.length===1,"Commit is not an unambiguous merged main PR: "+sha);
     const p=exact[0], parent=git(["rev-parse",sha+"^1"]), paths=changedPaths(parent,sha);
-    const intent=classify(p.title,paths,packages);
+    const intent=classify(p.title,paths,packages,p.body??"");
     if(Object.keys(intent).length) {
       const labels=p.labels.filter(l=>l.name.startsWith("release-channel:")).map(l=>l.name.slice("release-channel:".length));
       assert(labels.length<=1 && labels.every(c=>channels.includes(c)),"Invalid channel labels on merged PR "+p.number);
@@ -227,8 +226,12 @@ function main(){
     const mode=process.env.RELEASE_MODE,channel=process.env.RELEASE_CHANNEL,head=git(["rev-parse","HEAD"]),previous=prior();
     assert(mode==="bootstrap" || previous,"Bootstrap the initial release first");
     const sources=mode==="bootstrap"?[]:mergedSources(previous.sourceSha,head,packages);
-    const plan=makePlan({packages,previous,intents:combine(sources.map(s=>s.intent)),mode,channel,sourceSha:head,sources});
-    writePlan(plan,packages);console.log(JSON.stringify(plan,null,2));
+    const selected=[...new Set(sources.map(s=>s.channel).filter(Boolean))];
+    assert(selected.length<=1,"Merged PRs request conflicting release channels");
+    const target=channel==="auto"?(selected[0]??previous?.channel??"beta"):channel;
+    const plan=makePlan({packages,previous,intents:combine(sources.map(s=>s.intent)),mode,channel:target,sourceSha:head,sources});
+    if(plan.releases.length) writePlan(plan,packages);
+    console.log(JSON.stringify(plan,null,2));
   }else throw new Error("Expected preview or prepare");
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===process.argv[1]) main();

@@ -11,9 +11,9 @@ const run=(name,sha=release,extra={})=>({path:workflow(name),head_sha:sha,head_b
 const pages=runs=>[{total_count:runs.length,workflow_runs:runs}];
 const good=sha=>mandatory.map(name=>run(name,sha));
 test("passes all mandatory gates and reports only exact retired workflow exception",()=>{
-  const result=validatePushRuns(pages([...good(release),run("h4-hydration-locks",release,{conclusion:"failure"})]),release);
+  const result=validatePushRuns(pages([...good(release),run("h4-hydration-locks",release,{conclusion:"failure"}),run("npm-publish",release,{status:"in_progress",conclusion:null}),run("release-prepare",release,{status:"in_progress",conclusion:null})]),release);
   assert.equal(result.passed.length,5);
-  assert.equal(result.ignored.length,1);
+  assert.equal(result.ignored.length,3);
   assert.throws(()=>validatePushRuns(pages([...good(release),run("h4-hydration-reference",release,{conclusion:"failure"})]),release),/h4-hydration-reference/);
 });
 test("rejects missing, pending, failed, skipped and incomplete push evidence",()=>{
@@ -122,6 +122,18 @@ test("npm certification invokes the root ci script explicitly, not pnpm built-in
   assert.equal(manifest.scripts.ci,"pnpm lint && pnpm typecheck && pnpm test");
   assert.match(workflow,/^ {6}- run: pnpm run ci\s*$/m);
   assert.doesNotMatch(workflow,/^\s*- run: pnpm ci\s*$/m);
+});
+
+test("main release stages only after push certification and grants OIDC to one protected job",()=>{
+  const publish=readFileSync(new URL("../../.github/workflows/npm-publish.yml",import.meta.url),"utf8").replace(/\r\n/g,"\n");
+  assert.match(publish,/^  push:\n    branches: \[main\]/m);
+  assert.match(publish,/vars\.NPM_PUBLISH_ENABLED == 'true'/);
+  assert.match(publish,/environment: npm-production\n    permissions:\n      contents: read\n      id-token: write/);
+  assert.equal([...publish.matchAll(/^\s+id-token: write$/gm)].length,1);
+  const verify=readFileSync(new URL("../../.github/workflows/npm-verify.yml",import.meta.url),"utf8").replace(/\r\n/g,"\n");
+  assert.ok(verify.indexOf("node scripts/release/npm-stage.mjs verify") < verify.indexOf("gh release create"));
+  assert.match(verify,/^  release:\n    needs: verify[\s\S]*?^    permissions:\n      contents: write/m);
+  assert.doesNotMatch(verify.split(/^  release:/m)[0],/^    permissions:\n      contents: write/m);
 });
 
 test("certification rechecks exact staging migration blobs in the correction and net diff",()=>{

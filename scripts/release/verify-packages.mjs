@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { resolve, join, dirname } from "node:path";
+import { resolve, join, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -29,17 +29,22 @@ const rootLicensePath = join(root, "LICENSE");
 const approvedLicense = existsSync(rootLicensePath) ? readFileSync(rootLicensePath, "utf8") : null;
 let licenseFilesVerified = 0;
 function run(program, args, cwd = root) {
+  if (program === "pnpm" && process.platform === "win32") {
+    const corepack = join(dirname(process.execPath), "node_modules", "corepack", "dist", "corepack.js");
+    check(existsSync(corepack), "Corepack is required to run pnpm without a Windows shell");
+    return execFileSync(process.execPath, [corepack, "pnpm", ...args], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  }
   return execFileSync(program, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 function fail(message) { throw new Error(message); }
 function check(cond, message) { if (!cond) fail(message); }
 function warn(message) { findings.push(message); console.log("RELEASE BLOCKER: " + message); }
-function listTar(path) { return run("tar", ["-tzf", path]).trim().split("\n").filter(Boolean); }
+function listTar(path) { return run("tar", ["-tzf", path]).trim().split(/\r?\n/).filter(Boolean); }
 function readTar(path, entry) { return run("tar", ["-xOzf", path, entry]); }
 try {
   mkdirSync(join(temp, "packages"), { recursive: true });
   if (!approvedLicense) warn("Repository has no approved root LICENSE; publication must not proceed");
-  else check(approvedLicense.startsWith("MIT License\n\nCopyright (c) 2026 Sanu Khan\n"), "Root LICENSE must retain the approved MIT copyright notice");
+  else check(approvedLicense.replace(/\r\n/g,"\n").startsWith("MIT License\n\nCopyright (c) 2026 Sanu Khan\n"), "Root LICENSE must retain the approved MIT copyright notice");
   for (const name of pkgs) {
     const source = join(root, "packages", name);
     const manifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8"));
@@ -100,7 +105,7 @@ try {
   mkdirSync(consumer, { recursive: true });
   const deps = Object.fromEntries(Object.entries(archives).map(([name, path]) => [name, "file:" + path]));
   writeFileSync(join(consumer, "package.json"), JSON.stringify({
-    name: "zaakiyjs-clean-consumer", version: "1.0.0", type: "module", private: true,
+    name: "zaakiyjs-clean-consumer", version: "1.0.0", type: "module", private: true, packageManager: "pnpm@10.20.0",
     dependencies: { ...deps, typescript: "5.9.3", vite: "6.4.6" },
     pnpm: { overrides: deps }
   }, null, 2));
@@ -161,7 +166,7 @@ try {
   if (archiveOutput) {
     mkdirSync(archiveOutput, { recursive: true });
     report.archives = Object.fromEntries(Object.entries(archives).map(([name, path]) => {
-      const filename = path.split("/").at(-1);
+      const filename = basename(path);
       const bytes = readFileSync(path);
       copyFileSync(path, join(archiveOutput, filename));
       return [name, { filename, sha256: createHash("sha256").update(bytes).digest("hex"), integrity: "sha512-" + createHash("sha512").update(bytes).digest("base64") }];

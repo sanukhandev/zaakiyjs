@@ -1,5 +1,10 @@
 name: npm Release Certification and Staging
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.release/manifest.json'
+      - 'packages/*/package.json'
   workflow_dispatch:
     inputs:
       release_sha:
@@ -25,17 +30,40 @@ jobs:
   certify:
     if: github.ref == 'refs/heads/main' && github.repository == 'sanukhandev/zaakiyjs'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Wait for all exact-main release gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.event_name == 'push' && github.sha || inputs.release_sha }}
+        run: |
+          set -euo pipefail
+          workflows=(quality.yml release-hardening.yml production-benchmark.yml m1-browser-matrix.yml cli-generated-app-acceptance.yml)
+          for attempt in {1..90}; do
+            pending=false
+            for workflow in "${workflows[@]}"; do
+              run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$RELEASE_SHA&event=push&per_page=100" \
+                | jq -c --arg sha "$RELEASE_SHA" '[.workflow_runs[] | select(.head_sha == $sha and .head_branch == "main")] | sort_by(.run_number, .run_attempt) | last // empty')
+              if [[ -z "$run" ]]; then pending=true; continue; fi
+              status=$(jq -r .status <<<"$run")
+              conclusion=$(jq -r '.conclusion // ""' <<<"$run")
+              if [[ "$status" != completed ]]; then pending=true
+              elif [[ "$conclusion" != success ]]; then echo "$workflow failed: $conclusion" >&2; exit 1
+              fi
+            done
+            [[ "$pending" == false ]] && break
+            [[ "$attempt" != 90 ]] || { echo 'Timed out waiting for exact-main release gates' >&2; exit 1; }
+            sleep 60
+          done
       - name: Require exact current main and passing post-merge CI
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_SHA: ${{ inputs.release_sha }}
+          RELEASE_SHA: ${{ github.event_name == 'push' && github.sha || inputs.release_sha }}
         run: |
           set -euo pipefail
           node scripts/release/release-ci.mjs
@@ -55,7 +83,7 @@ jobs:
         env:
           ZAAKIY_RELEASE_ARCHIVES: .generated/npm-release/archives
           ZAAKIY_RELEASE_REPORT: .generated/npm-release/packed-consumer-report.json
-          RELEASE_SHA: ${{ inputs.release_sha }}
+          RELEASE_SHA: ${{ github.event_name == 'push' && github.sha || inputs.release_sha }}
         run: |
           node scripts/release/verify-packages.mjs --enforce-release
           node scripts/release/npm-stage.mjs dry-run .generated/npm-release
@@ -67,7 +95,9 @@ jobs:
           retention-days: 14
   stage:
     needs: certify
-    if: inputs.mode == 'stage' && inputs.confirmation == 'STAGE APPROVED RELEASE' && vars.NPM_PUBLISH_ENABLED == 'true'
+    if: >-
+      vars.NPM_PUBLISH_ENABLED == 'true' &&
+      (github.event_name == 'push' || (inputs.mode == 'stage' && inputs.confirmation == 'STAGE APPROVED RELEASE'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: npm-production
@@ -90,7 +120,7 @@ jobs:
       - name: Verify exact main and stage only approved packages with OIDC
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_SHA: ${{ inputs.release_sha }}
+          RELEASE_SHA: ${{ github.event_name == 'push' && github.sha || inputs.release_sha }}
           NPM_STAGE_AUTHORIZED: 'true'
         run: |
           set -euo pipefail
