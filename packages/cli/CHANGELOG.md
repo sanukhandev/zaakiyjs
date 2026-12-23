@@ -1,3 +1,13 @@
+# @zaakiyjs/cli 0.1.0-beta.1
+
+- Dependency: @zaakiyjs/core
+- Dependency: @zaakiyjs/dom
+- Dependency: @zaakiyjs/signals
+- Dependency: @zaakiyjs/styles
+- Dependency: @zaakiyjs/vite-plugin
+- Merged PR change
+- Source: cba47c4dab27082c548ce4e16c61c4b3d845bbbc
+
 # @zaakiyjs/cli 0.1.0-beta.0
 
 - Initial public prerelease

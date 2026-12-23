@@ -1,3 +1,10 @@
+# @zaakiyjs/vite-plugin 0.1.0-beta.1
+
+- Dependency: @zaakiyjs/compiler
+- Dependency: @zaakiyjs/styles
+- Merged PR change
+- Source: cba47c4dab27082c548ce4e16c61c4b3d845bbbc
+
 ## Unreleased
 
 - Add opt-in client bundle diagnostics with deterministic emitted asset and static/dynamic entry payload reports, module attribution and byte budget enforcement.

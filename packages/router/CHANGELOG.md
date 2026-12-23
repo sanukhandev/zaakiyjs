@@ -1,3 +1,10 @@
+# @zaakiyjs/router 0.1.0-beta.1
+
+- Dependency: @zaakiyjs/core
+- Dependency: @zaakiyjs/signals
+- Merged PR change
+- Source: cba47c4dab27082c548ce4e16c61c4b3d845bbbc
+
 # Unreleased
 
 - Add explicit cancellation-aware module-only prefetch and an optional owner-scoped native-link intent adapter; preserve navigation guard/loader semantics and native dynamic import caching.
