@@ -65,6 +65,8 @@ jobs:
           set -euo pipefail
           while IFS=$'\t' read -r name version tag; do
             release_tag="${name}@${version}"
+            release_flags=()
+            if [[ "$version" == *-* ]]; then release_flags+=(--prerelease); fi
             encoded_tag=$(jq -rn --arg tag "$release_tag" '$tag | @uri')
             if ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$encoded_tag" 2>/dev/null); then
               type=$(jq -r '.object.type' <<<"$ref")
@@ -82,8 +84,8 @@ jobs:
                 echo "RELEASE EXISTS $release_tag"
                 continue
               fi
-              gh release create "$release_tag" --verify-tag --title "$name $version" --notes "Verified npm release from $RELEASE_SHA on dist-tag $tag."
+              gh release create "$release_tag" "${release_flags[@]}" --verify-tag --title "$name $version" --notes "Verified npm release from $RELEASE_SHA on dist-tag $tag."
             else
-              gh release create "$release_tag" --target "$RELEASE_SHA" --title "$name $version" --notes "Verified npm release from $RELEASE_SHA on dist-tag $tag."
+              gh release create "$release_tag" "${release_flags[@]}" --target "$RELEASE_SHA" --title "$name $version" --notes "Verified npm release from $RELEASE_SHA on dist-tag $tag."
             fi
           done < <(jq -r '.releases[] | [.name, .version, .tag] | @tsv' .release/manifest.json)
