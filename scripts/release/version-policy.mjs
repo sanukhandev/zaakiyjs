@@ -217,7 +217,7 @@ function main(){
       const old=JSON.parse(git(["show",base+":packages/"+n.slice(scope.length)+"/package.json"]));
       assert(old.version===packages[n].version,"Versions may only change in a generated release PR");
     }
-    const intents=classify(pr.title,paths,packages), previous=prior();
+    const intents=classify(pr.title,paths,packages,pr.body??""), previous=prior();
     const requested=pr.labels.filter(l=>l.name.startsWith("release-channel:")).map(l=>l.name.slice("release-channel:".length));
     assert(requested.length<=1 && requested.every(c=>channels.includes(c)),"Select at most one valid release-channel label");
     const channel=requested[0]??previous?.channel??"beta";
