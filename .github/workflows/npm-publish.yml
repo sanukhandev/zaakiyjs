@@ -1,4 +1,4 @@
-name: npm Release Certification and Staging
+name: npm Release Certification and Publishing
 on:
   push:
     branches: [main]
@@ -13,10 +13,10 @@ on:
         type: string
       mode:
         type: choice
-        options: [dry-run, stage]
+        options: [dry-run, publish]
         default: dry-run
       confirmation:
-        description: For stage only, enter STAGE APPROVED RELEASE
+        description: For manual publish recovery only, enter PUBLISH APPROVED RELEASE
         type: string
         default: ''
 permissions:
@@ -93,11 +93,11 @@ jobs:
           path: .generated/npm-release/
           if-no-files-found: error
           retention-days: 14
-  stage:
+  publish:
     needs: certify
     if: >-
       vars.NPM_PUBLISH_ENABLED == 'true' &&
-      (github.event_name == 'push' || (inputs.mode == 'stage' && inputs.confirmation == 'STAGE APPROVED RELEASE'))
+      (github.event_name == 'push' || (inputs.mode == 'publish' && inputs.confirmation == 'PUBLISH APPROVED RELEASE'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: npm-production
@@ -112,17 +112,96 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.5'
-      - run: npm install --global npm@11.21.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts
       - uses: actions/download-artifact@v4
         with:
           name: certified-npm-artifacts
           path: .generated/npm-release
-      - name: Verify exact main and stage only approved packages with OIDC
+      - name: Verify exact main and publish only approved packages with OIDC
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_SHA: ${{ github.event_name == 'push' && github.sha || inputs.release_sha }}
-          NPM_STAGE_AUTHORIZED: 'true'
+          NPM_PUBLISH_AUTHORIZED: 'true'
         run: |
           set -euo pipefail
           test "$(gh api repos/$GITHUB_REPOSITORY/branches/main --jq .commit.sha)" = "$RELEASE_SHA"
-          node scripts/release/npm-stage.mjs stage .generated/npm-release
+          node scripts/release/npm-stage.mjs publish .generated/npm-release
+  verify-publish:
+    needs: publish
+    if: needs.publish.result == 'success' && vars.NPM_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || inputs.release_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: certified-npm-artifacts
+          path: .generated/npm-release
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+      - name: Verify every published archive and dist-tag
+        env:
+          RELEASE_SHA: ${{ github.event_name == 'push' && github.sha || inputs.release_sha }}
+        run: node scripts/release/npm-stage.mjs verify .generated/npm-release
+      - name: Install every release from the public registry
+        run: |
+          set -euo pipefail
+          consumer=$(mktemp -d)
+          trap 'rm -rf "$consumer"' EXIT
+          while IFS=$'\t' read -r name version; do
+            npm install --prefix "$consumer" --no-save --ignore-scripts "$name@$version" --registry=https://registry.npmjs.org/
+          done < <(jq -r '.releases[] | [.name, .version] | @tsv' .release/manifest.json)
+  release:
+    needs: verify-publish
+    if: needs.verify-publish.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || inputs.release_sha }}
+          persist-credentials: false
+      - name: Create package tags and GitHub Releases after registry verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.event_name == 'push' && github.sha || inputs.release_sha }}
+        run: |
+          set -euo pipefail
+          while IFS=$'\t' read -r name version tag; do
+            release_tag="${name}@${version}"
+            release_flags=()
+            if [[ "$version" == *-* ]]; then release_flags+=(--prerelease); fi
+            encoded_tag=$(jq -rn --arg tag "$release_tag" '$tag | @uri')
+            if ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$encoded_tag" 2>/dev/null); then
+              type=$(jq -r '.object.type' <<<"$ref")
+              object=$(jq -r '.object.sha' <<<"$ref")
+              while [[ "$type" == tag ]]; do
+                annotated=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object")
+                type=$(jq -r '.object.type' <<<"$annotated")
+                object=$(jq -r '.object.sha' <<<"$annotated")
+              done
+              [[ "$type" == commit && "$object" == "$RELEASE_SHA" ]] || { echo "Existing tag points elsewhere: $release_tag" >&2; exit 1; }
+              if release=$(gh release view "$release_tag" --json isDraft,isPrerelease 2>/dev/null); then
+                expected_prerelease=false
+                [[ "$version" != *-* ]] || expected_prerelease=true
+                [[ $(jq -r .isDraft <<<"$release") == false && $(jq -r .isPrerelease <<<"$release") == "$expected_prerelease" ]] || { echo "Existing GitHub Release has incorrect flags: $release_tag" >&2; exit 1; }
+                echo "RELEASE EXISTS $release_tag"
+                continue
+              fi
+              gh release create "$release_tag" "${release_flags[@]}" --verify-tag --title "$name $version" --notes "Verified npm release from $RELEASE_SHA on dist-tag $tag."
+            else
+              gh release create "$release_tag" "${release_flags[@]}" --target "$RELEASE_SHA" --title "$name $version" --notes "Verified npm release from $RELEASE_SHA on dist-tag $tag."
+            fi
+          done < <(jq -r '.releases[] | [.name, .version, .tag] | @tsv' .release/manifest.json)
