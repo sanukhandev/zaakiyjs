@@ -1,3 +1,9 @@
+# @zaakiyjs/core 0.1.0-beta.1
+
+- Dependency: @zaakiyjs/signals
+- Merged PR change
+- Source: 681687ff8eb40f254e3c3bb105d8a1a41afe0e78
+
 # @zaakiyjs/core 0.1.0-beta.0
 
 - Initial public prerelease

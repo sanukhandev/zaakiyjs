@@ -1,3 +1,11 @@
+# @zaakiyjs/ssr 0.1.0-beta.1
+
+- Dependency: @zaakiyjs/core
+- Dependency: @zaakiyjs/dom
+- Dependency: @zaakiyjs/router
+- Merged PR change
+- Source: 681687ff8eb40f254e3c3bb105d8a1a41afe0e78
+
 # @zaakiyjs/ssr 0.1.0-beta.0
 
 - Initial public prerelease
