@@ -26,7 +26,7 @@ Unpublished apps, examples and fixture packages remain `private: true`.
 1. **Code PR:** validate Conventional Commit title/body, package changes and proposed independent bump; run unit/golden/browser/security and dependent compatibility tests.
 2. **Release PR:** generate exact versions, changelogs and dependency-aware manifest from merged PR history using Prepare npm Release PR. Review and merge the release PR.
 3. **Certify and stage:** the main release workflow waits for exact-SHA CI, rebuilds and packs changed packages in dependency order, tests packed consumers, then stages immutable tarballs with OIDC after the protected environment review.
-4. **Approve npm staging:** with the current stage-only trusted publishers, a maintainer approves each staged package in npm with 2FA. This is the remaining manual public-release action.
+4. **Approve npm staging:** with the repository's stage-only publishing configuration, a maintainer approves each staged package in npm with 2FA. Actual per-package permissions still require owner verification. This is the remaining manual public-release action.
 5. **Verify and release:** run Verify Published npm Release to check exact npm versions, dist tags and artifact integrity. It then creates package-prefixed tags and GitHub Releases on the certified source commit.
 6. **Announce:** install from the registry and run consumer UAT before announcing the release.
 

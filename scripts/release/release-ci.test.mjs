@@ -126,14 +126,14 @@ test("npm certification invokes the root ci script explicitly, not pnpm built-in
 
 test("main release stages only after push certification and grants OIDC to one protected job",()=>{
   const publish=readFileSync(new URL("../../.github/workflows/npm-publish.yml",import.meta.url),"utf8").replace(/\r\n/g,"\n");
-  assert.match(publish,/^  push:\n    branches: \[main\]/m);
-  assert.match(publish,/vars\.NPM_PUBLISH_ENABLED == 'true'/);
-  assert.match(publish,/environment: npm-production\n    permissions:\n      contents: read\n      id-token: write/);
+  assert.match(publish,/^[ ]{2}push:\n[ ]{4}branches:[ ]\[main\]/m);
+  assert.match(publish,/vars\.NPM_PUBLISH_ENABLED[ ]==[ ]'true'/);
+  assert.match(publish,/environment:[ ]npm-production\n[ ]{4}permissions:\n[ ]{6}contents:[ ]read\n[ ]{6}id-token:[ ]write/);
   assert.equal([...publish.matchAll(/^\s+id-token: write$/gm)].length,1);
   const verify=readFileSync(new URL("../../.github/workflows/npm-verify.yml",import.meta.url),"utf8").replace(/\r\n/g,"\n");
   assert.ok(verify.indexOf("node scripts/release/npm-stage.mjs verify") < verify.indexOf("gh release create"));
-  assert.match(verify,/^  release:\n    needs: verify[\s\S]*?^    permissions:\n      contents: write/m);
-  assert.doesNotMatch(verify.split(/^  release:/m)[0],/^    permissions:\n      contents: write/m);
+  assert.match(verify,/^[ ]{2}release:\n[ ]{4}needs:[ ]verify[\s\S]*?^[ ]{4}permissions:\n[ ]{6}contents:[ ]write/m);
+  assert.doesNotMatch(verify.split(/^[ ]{2}release:/m)[0],/^[ ]{4}permissions:\n[ ]{6}contents:[ ]write/m);
 });
 
 test("certification rechecks exact staging migration blobs in the correction and net diff",()=>{
