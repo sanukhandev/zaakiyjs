@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { validateArtifacts, resolveNpmCli, runNpm, registryIntegrity, stagePackage } from "./npm-stage.mjs";
+import { validateArtifacts, resolveNpmCli, runNpm, registryIntegrity, preflightPublication, publishPackage, ensureDistTag } from "./npm-stage.mjs";
 const sha="a".repeat(40), name="@zaakiyjs/signals";
 function fixture(fn){
   const dir=mkdtempSync(join(tmpdir(),"zaakiy-stage-test-"));
@@ -90,11 +90,25 @@ test("registry preflight recognizes only genuine E404 and rejects ambiguous fail
     {status:0,stdout:""},{status:0,stdout:"null"},{status:0,stdout:"{}"},{status:0,stdout:'""'}
   ])assert.throws(()=>registryIntegrity(p,()=>r));
 });
-test("staging forwards exact archive and tag, rejects uncertain outcome and never retries",()=>{
+test("publishing forwards the exact archive and tag and rejects uncertain outcomes",()=>{
   const p={name,path:join(tmpdir(),"exact archive.tgz"),tag:"beta"};
   const calls=[];
   const fake=(args,options)=>{calls.push({args,options});return {status:1};};
-  assert.throws(()=>stagePackage(p,fake),/reconcile before retrying/);
-  assert.deepEqual(calls,[{args:["stage","publish",p.path,"--access","public","--tag","beta","--registry=https://registry.npmjs.org/"],options:{stdio:"inherit"}}]);
-  assert.doesNotThrow(()=>stagePackage(p,()=>({status:0})));
+  assert.throws(()=>publishPackage(p,fake),/reconcile before retrying/);
+  assert.deepEqual(calls,[{args:["publish",p.path,"--access","public","--tag","beta","--registry=https://registry.npmjs.org/"],options:{stdio:"inherit"}}]);
+  assert.doesNotThrow(()=>publishPackage(p,()=>({status:0})));
+});
+test("recovery repairs only the dist-tag after an exact artifact integrity match",()=>{
+  const p={name,version:"0.1.0-beta.0",tag:"beta"},calls=[];
+  assert.throws(()=>ensureDistTag(p,args=>{calls.push(args);return {status:1};}),/Dist-tag repair failed/);
+  assert.deepEqual(calls,[["dist-tag","add",name+"@"+p.version,"beta","--registry=https://registry.npmjs.org/"]]);
+});
+test("publishing preflights all versions and internal dependencies before any registry write",()=>{
+  const p={name,version:"0.1.0-beta.0",integrity:"sha512-exact",internalDependencies:[{name:"@zaakiyjs/core",version:"0.1.0-beta.0"}]};
+  const calls=[];
+  const run=args=>{calls.push(args);const target=args[1];return {status:0,stdout:JSON.stringify(target.includes("signals")?p.integrity:"sha512-dependency")};};
+  assert.deepEqual([...preflightPublication([p],run)],[ [name,true] ]);
+  assert.deepEqual(calls.map(args=>args[1]),[name+"@"+p.version,"@zaakiyjs/core@0.1.0-beta.0"]);
+  assert.throws(()=>preflightPublication([{...p,integrity:"sha512-different"}],run),/different artifact bytes/);
+  assert.throws(()=>preflightPublication([{...p,internalDependencies:[{name:"@zaakiyjs/core",version:"0.1.0-beta.0"}]}],()=>({status:1,stderr:"npm error code E404\n"})),/Required internal version not on registry/);
 });

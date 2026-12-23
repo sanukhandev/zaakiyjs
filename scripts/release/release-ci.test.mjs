@@ -30,7 +30,7 @@ test("selects latest run and latest attempt rather than any historical success",
   assert.throws(()=>validatePushRuns(pages([...good(release),run("quality",release,{run_attempt:2,conclusion:"failure"})]),release),/quality/);
 });
 test("allow only exact reviewed CI correction paths",()=>{
-  validateCorrection([workflow("npm-publish"),workflow("h4-hydration-locks"),"scripts/release/release-ci.mjs"],"ci(release): repair gate");
+  validateCorrection([workflow("npm-publish"),workflow("h4-hydration-locks"),"scripts/release/release-ci.mjs","docs/releasing/independent-npm.md"],"ci(release): repair gate");
   for(const path of ["packages/core/src/index.ts","packages/core/package.json","pnpm-lock.yaml","package.json",".release/manifest.json",workflow("quality"),"scripts/release/verify-packages.mjs","scripts/release/npm-stage.mjs"])assert.throws(()=>validateCorrection([path],"ci: repair"),/Non-release-control/);
   assert.throws(()=>validateCorrection([workflow("npm-publish")],"fix: repair"),/Only explicitly classified/);
 });
@@ -53,8 +53,8 @@ test("allows only the exact digest-pinned Release Hardening container migration"
 });
 const stagePath="scripts/release/npm-stage.mjs", stageTestPath="scripts/release/npm-stage.test.mjs";
 const stagingChange={
-  [stagePath]:{before:"a653ae0bd364ca40551d0b8983557b7f28c5c98c",after:"4d424dc8231e8246a9e8e8deac9b87c2623e9721"},
-  [stageTestPath]:{before:"a651a5144cad0a0d1b63523e88e7207022e7dadc",after:"831fe9e564308bd9a2001c18ad616f84e95aea2e"}
+  [stagePath]:{before:"4d424dc8231e8246a9e8e8deac9b87c2623e9721",after:"4e57fd05393d26791e6401a1c7946fca427642f9"},
+  [stageTestPath]:{before:"831fe9e564308bd9a2001c18ad616f84e95aea2e",after:"7e4a8d94d8d7d7e2c0c5de56f2f1799c46337ad0"}
 };
 test("accept only the exact staging transport and regression-test blob pair",()=>{
   const paths=[stagePath,stageTestPath];
@@ -124,11 +124,16 @@ test("npm certification invokes the root ci script explicitly, not pnpm built-in
   assert.doesNotMatch(workflow,/^\s*- run: pnpm ci\s*$/m);
 });
 
-test("main release stages only after push certification and grants OIDC to one protected job",()=>{
+test("main release publishes only after push certification and grants OIDC to one protected job",()=>{
   const publish=readFileSync(new URL("../../.github/workflows/npm-publish.yml",import.meta.url),"utf8").replace(/\r\n/g,"\n");
   assert.match(publish,/^[ ]{2}push:\n[ ]{4}branches:[ ]\[main\]/m);
   assert.match(publish,/vars\.NPM_PUBLISH_ENABLED[ ]==[ ]'true'/);
   assert.match(publish,/environment:[ ]npm-production\n[ ]{4}permissions:\n[ ]{6}contents:[ ]read\n[ ]{6}id-token:[ ]write/);
+  assert.match(publish,/node scripts\/release\/npm-stage\.mjs publish/);
+  assert.match(publish,/^[ ]{2}verify-publish:\n[\s\S]*?npm-stage\.mjs verify/m);
+  assert.match(publish,/Install every release from the public registry[\s\S]*?npm install --prefix/);
+  assert.match(publish,/release_flags\+=\(--prerelease\)/);
+  assert.match(publish,/^[ ]{2}release:\n[ ]{4}needs:[ ]verify-publish[\s\S]*?^[ ]{4}permissions:\n[ ]{6}contents:[ ]write/m);
   assert.equal([...publish.matchAll(/^\s+id-token: write$/gm)].length,1);
   const verify=readFileSync(new URL("../../.github/workflows/npm-verify.yml",import.meta.url),"utf8").replace(/\r\n/g,"\n");
   assert.ok(verify.indexOf("node scripts/release/npm-stage.mjs verify") < verify.indexOf("gh release create"));

@@ -25,10 +25,9 @@ Unpublished apps, examples and fixture packages remain `private: true`.
 
 1. **Code PR:** validate Conventional Commit title/body, package changes and proposed independent bump; run unit/golden/browser/security and dependent compatibility tests.
 2. **Release PR:** generate exact versions, changelogs and dependency-aware manifest from merged PR history using Prepare npm Release PR. Review and merge the release PR.
-3. **Certify and stage:** the main release workflow waits for exact-SHA CI, rebuilds and packs changed packages in dependency order, tests packed consumers, then stages immutable tarballs with OIDC after the protected environment review.
-4. **Approve npm staging:** with the repository's stage-only publishing configuration, a maintainer approves each staged package in npm with 2FA. Actual per-package permissions still require owner verification. This is the remaining manual public-release action.
-5. **Verify and release:** run Verify Published npm Release to check exact npm versions, dist tags and artifact integrity. It then creates package-prefixed tags and GitHub Releases on the certified source commit.
-6. **Announce:** install from the registry and run consumer UAT before announcing the release.
+3. **Certify and publish:** the main release workflow waits for exact-SHA CI, builds and packs changed packages in dependency order, tests packed consumers, then publishes immutable tarballs with OIDC.
+4. **Verify and release:** the workflow checks npm versions, dist-tags and artifact integrity before creating package-prefixed tags and GitHub Releases on the certified source commit.
+5. **Announce:** install from the registry and run consumer UAT before announcing the release.
 
 Never run `npm publish -ws` blindly. A docs-only commit or unrelated module change must not release all packages.
 
@@ -38,7 +37,7 @@ The independent-mode Changesets configuration remains a policy marker. The PR-dr
 
 ## 5. Credentials and provenance
 
-Prefer **npm Trusted Publishing (OIDC)** via GitHub-hosted Actions when available for the account/package. Each npm package requires its own trusted-publisher mapping to the correct repository and workflow. Do not rely on an application-wide token; never put a token in source or run publishing on untrusted pull requests.
+Prefer **npm Trusted Publishing (OIDC)** via GitHub-hosted Actions. Each npm package requires its own mapping with direct publishing permission for `sanukhandev/zaakiyjs`, workflow `npm-publish.yml`, environment `npm-production`. The publishing job alone receives `id-token: write`. Do not rely on an application-wide token, and never publish from untrusted pull requests.
 
 Release jobs need environment review/branch protections, least-privilege tokens, dependency audit, action pinning and provenance. Require manual approval for first publication of each new package. Don't call a package released until the registry confirms it.
 
@@ -60,11 +59,11 @@ If a package change introduces a breaking protocol incompatibility, pause depend
 
 ## 8. Current registry and trust boundary
 
-The 24 source packages are registered on npm; `@zaakiyjs/core` currently has `0.0.0-stage` and `0.1.0-beta.0`, with `beta` pointing at `0.1.0-beta.0`. A local `npm whoami` returned 401, so this checkout cannot verify npm account membership or per-package trusted-publisher permissions. Repository `npm-production` environment settings have a required reviewer. Follow the package-by-package setup in [the automation runbook](pr-driven-release.md); do not infer npm direct-publish permission from GitHub OIDC configuration.
+All 24 source packages are registered on npm. Their versions must be checked against the release ledger before any release plan; a published version must never be reused with different bytes. No publisher mappings were present when inspected. Follow the package-by-package setup in [the automation runbook](pr-driven-release.md), and leave the release enable variable unset until every mapping has direct publish permission and the environment is restricted to main.
 
 ## Verified pre-release gates (P1 hardening)
 
-The independent [packed consumer and browser audit](../../tests/release/README.md) covers tarball exports, actual outside-workspace installation, TypeScript import/typecheck, same-runner deterministic build hashes, CSP, automated axe WCAG checks and a bounded Chromium GC regression. The verification script's strict `--enforce-release` mode rejects release blockers; normal PR CI allows placeholder staging versions while recording them as explicit blockers. Package manifests currently use `0.1.0-beta.0`; do not reuse that version. Verify npm scope control, trusted publishing association and release approval separately before enabling automatic staging.
+The independent [packed consumer and browser audit](../../tests/release/README.md) covers tarball exports, outside-workspace installation, TypeScript imports, deterministic build hashes, CSP, axe WCAG checks and a bounded Chromium GC regression. The strict `--enforce-release` mode rejects release blockers. Verify npm scope control, direct trusted-publisher associations and environment branch restriction before automatic publishing.
 
 ## R0/R1 — License approval record (2026-11-26)
 

@@ -104,29 +104,40 @@ export function registryIntegrity(p,run=runNpm){
     !/^npm (?:error|ERR!) code (?!E404\s*$)\S+/mi.test(stderr))return null;
   throw Error("Registry lookup failed for "+p.name+"; stop and review");
 }
-export function stagePackage(p,run=runNpm){
-  const r=run(["stage","publish",p.path,"--access","public","--tag",p.tag,"--registry=https://registry.npmjs.org/"],{stdio:"inherit"});
-  assert(!r.error && !r.signal && r.status===0,"Staging failed or outcome uncertain for "+p.name+"; reconcile before retrying");
+export function preflightPublication(selected,run=runNpm){
+  const existing=new Map(), required=new Map();
+  for(const p of selected){
+    const integrity=registryIntegrity(p,run);
+    assert(!integrity || integrity===p.integrity,"Existing version has different artifact bytes; reconcile before publishing: "+p.name);
+    existing.set(p.name,Boolean(integrity));
+    for(const dep of p.internalDependencies)required.set(dep.name+"@"+dep.version,dep);
+  }
+  for(const dep of required.values())assert(registryIntegrity(dep,run),"Required internal version not on registry: "+dep.name+"@"+dep.version);
+  return existing;
+}
+export function publishPackage(p,run=runNpm){
+  const r=run(["publish",p.path,"--access","public","--tag",p.tag,"--registry=https://registry.npmjs.org/"],{stdio:"inherit"});
+  assert(!r.error && !r.signal && r.status===0,"Publishing failed or outcome uncertain for "+p.name+"; reconcile before retrying");
+}
+export function ensureDistTag(p,run=runNpm){
+  const r=run(["dist-tag","add",p.name+"@"+p.version,p.tag,"--registry=https://registry.npmjs.org/"],{stdio:"inherit"});
+  assert(!r.error && !r.signal && r.status===0,"Dist-tag repair failed or outcome uncertain for "+p.name+"; reconcile before retrying");
 }
 function main(){
   const mode=process.argv[2], dir=process.argv[3], expected=process.env.RELEASE_SHA;
-  assert(["dry-run","stage","verify"].includes(mode) && dir,"Expected dry-run, stage or verify and artifact directory");
+  assert(["dry-run","publish","verify"].includes(mode) && dir,"Expected dry-run, publish or verify and artifact directory");
   assert(execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim()===expected,"Wrong source commit");
   const plan=JSON.parse(readFileSync(".release/manifest.json","utf8"));
   const report=JSON.parse(readFileSync(join(dir,"packed-consumer-report.json"),"utf8"));
   const selected=validateArtifacts(plan,report,join(dir,"archives"),expected);
-  if(mode==="stage")assert(process.env.NPM_STAGE_AUTHORIZED==="true","Staging not authorized");
+  if(mode==="publish")assert(process.env.NPM_PUBLISH_AUTHORIZED==="true","Publishing not authorized");
   const cli=mode==="dry-run"?undefined:resolveNpmCli();
   const run=(args,options={})=>runNpm(args,{...options,cli});
-  if(mode==="stage"){
-    assert(successfulNpm(["--version"],run).trim()==="11.21.3","Staging requires npm 11.21.3");
-    // Entire plan preflight before any registry mutation. No automatic retries.
-    const required=new Map();
-    for(const p of selected){
-      assert(!registryIntegrity(p,run),"Version already published; reconcile before staging: "+p.name);
-      for(const dep of p.internalDependencies)required.set(dep.name+"@"+dep.version,dep);
-    }
-    for(const dep of required.values())assert(registryIntegrity(dep,run),"Required internal version not on registry: "+dep.name+"@"+dep.version);
+  const existing=new Map();
+  if(mode==="publish"){
+    assert(successfulNpm(["--version"],run).trim()==="12.2.3","Publishing requires npm 12.2.3");
+    // Preflight the full dependency-ordered plan before any registry mutation.
+    for(const [name,published] of preflightPublication(selected,run))existing.set(name,published);
   }
   for(const p of selected){
     if(mode==="dry-run"){console.log("READY "+p.name+"@"+p.version+" tag="+p.tag);continue;}
@@ -138,10 +149,15 @@ function main(){
       console.log("VERIFIED "+p.name+"@"+p.version);
       continue;
     }
-    // Never retry an uncertain staged operation or overwrite an existing version.
-    assert(!integrity,"Version already published; use verify or reconcile manually: "+p.name);
-    stagePackage(p,run);
-    console.log("STAGED "+p.name+"@"+p.version+"; maintainer approval required");
+    // Never retry an uncertain publish or overwrite an existing version.
+    if(existing.get(p.name)){
+      assert(integrity===p.integrity,"Existing version integrity changed during release: "+p.name);
+      ensureDistTag(p,run);
+      console.log("SKIPPED "+p.name+"@"+p.version+"; exact registry integrity match, dist-tag verified");continue;
+    }
+    assert(!integrity,"Version appeared after preflight; reconcile before publishing: "+p.name);
+    publishPackage(p,run);
+    console.log("PUBLISHED "+p.name+"@"+p.version);
   }
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===process.argv[1])main();

@@ -14,17 +14,17 @@ const required = ["quality", "release-hardening", "production-benchmark", "m1-br
 const hardeningPath = workflow("release-hardening");
 const hardeningHost = "  security-accessibility:\n    name: release / csp-axe-heap\n    # Stable native browser image during Ubuntu 26.04 latest migration.\n    runs-on: ubuntu-24.04\n    timeout-minutes: 55\n";
 const hardeningContainer = hardeningHost.replace("    timeout-minutes: 55\n", "    # Use the verified Playwright image with native WebKit libraries preinstalled.\n    container:\n      image: mcr.microsoft.com/playwright/python:v1.64.1-noble@sha256:330d401ae23c905896a0c26c66c36fc971b621519e7b11b435a8328d7bf6e031\n    timeout-minutes: 55\n");
-// Narrow, one-time staging transport migration. Do not allow arbitrary edits
+// Narrow, reviewed direct-publishing migration. Do not allow arbitrary edits
 // to the credentialed staging script or its tests. Git blob identities must
 // match both sides of this exact reviewed correction, including the net diff.
 const stagingMigration = new Map([
-  ["scripts/release/npm-stage.mjs", ["a653ae0bd364ca40551d0b8983557b7f28c5c98c", "4d424dc8231e8246a9e8e8deac9b87c2623e9721"]],
-  ["scripts/release/npm-stage.test.mjs", ["a651a5144cad0a0d1b63523e88e7207022e7dadc", "831fe9e564308bd9a2001c18ad616f84e95aea2e"]]
+  ["scripts/release/npm-stage.mjs", ["4d424dc8231e8246a9e8e8deac9b87c2623e9721", "4e57fd05393d26791e6401a1c7946fca427642f9"]],
+  ["scripts/release/npm-stage.test.mjs", ["831fe9e564308bd9a2001c18ad616f84e95aea2e", "7e4a8d94d8d7d7e2c0c5de56f2f1799c46337ad0"]]
 ]);
 const correctionPaths = new Set([
   workflow("npm-publish"), workflow("npm-verify"), workflow("release-version-policy"), legacy,
   "scripts/release/release-ci.mjs", "scripts/release/release-ci.test.mjs",
-  "docs/releasing/pr-driven-release.md"
+  "docs/releasing/pr-driven-release.md", "docs/releasing/independent-npm.md"
 ]);
 const latest = runs => {
   const byPath = new Map();
